@@ -1,29 +1,51 @@
 
+import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function ProfileScreen() {
+  // Get params from navigation
+  const params = useLocalSearchParams();
+  // Fallbacks for demo if not coming from registration
+  const name = params.name || 'N/A';
+  const email = params.email || 'N/A';
+  const phone = params.phone || 'N/A';
+  const address = params.address || 'N/A';
+  const bloodGroup = params.bloodGroup || 'N/A';
+
   return (
     <View style={styles.container}>
       <View style={styles.card}>
         <Text style={styles.title}>Profile</Text>
-        <Text style={styles.subtitle}>Details for User</Text>
+        <Text style={styles.subtitle}>Registration Details</Text>
         <View style={styles.infoBox}>
           <Text style={styles.infoLabel}>Name:</Text>
           <View style={styles.infoValueColumn}>
-            <Text style={styles.infoValue}>Mr Nadim</Text>
-            <Text style={styles.infoDescription}>A+ blood group, active donor</Text>
+            <Text style={styles.infoValue}>{name}</Text>
           </View>
         </View>
         <View style={styles.infoBox}>
           <Text style={styles.infoLabel}>Email:</Text>
           <View style={styles.infoValueColumn}>
-            <Text style={styles.infoValue}>Nadim@email.com</Text>
-            <Text style={styles.infoDescription}>01712398765</Text>
+            <Text style={styles.infoValue}>{email}</Text>
           </View>
         </View>
         <View style={styles.infoBox}>
-          <Text style={styles.infoLabel}>Last Donation:</Text>
-          <Text style={styles.infoValue}>2025-06-15</Text>
+          <Text style={styles.infoLabel}>Phone:</Text>
+          <View style={styles.infoValueColumn}>
+            <Text style={styles.infoValue}>{phone}</Text>
+          </View>
+        </View>
+        <View style={styles.infoBox}>
+          <Text style={styles.infoLabel}>Address:</Text>
+          <View style={styles.infoValueColumn}>
+            <Text style={styles.infoValue}>{address}</Text>
+          </View>
+        </View>
+        <View style={styles.infoBox}>
+          <Text style={styles.infoLabel}>Blood Group:</Text>
+          <View style={styles.infoValueColumn}>
+            <Text style={styles.infoValue}>{bloodGroup}</Text>
+          </View>
         </View>
       </View>
     </View>

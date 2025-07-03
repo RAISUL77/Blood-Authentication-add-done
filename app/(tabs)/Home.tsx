@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 export default function Home() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Have to Edit App</Text>
+      <Text style={styles.title}>Have to Dev the App</Text>
       <View style={styles.buttonContainer}>
         <Link href={"/(tabs)/Profile"} style={styles.button1}>
           Go to Profile screen
