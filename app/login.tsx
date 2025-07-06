@@ -1,3 +1,4 @@
+
 export const options = {
   headerTitle: 'Login',
   headerTitleAlign: 'center',
@@ -26,7 +27,7 @@ export default function Login() {
     }
 
     // Here you would typically verify credentials with your backend
-    router.replace('/(tabs)/Home');
+    router.replace('/(tabs)/Home' as any);
   };
 
   const handleForgotPassword = () => {
@@ -41,7 +42,11 @@ export default function Login() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.scrollContainer}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: '#181A20' }}
+      contentContainerStyle={{ flexGrow: 1, minHeight: '100%' }}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.container}>
         <Text style={styles.title}>Login to Blood</Text>
 
@@ -67,15 +72,14 @@ export default function Login() {
               secureTextEntry
             />
 
-            <TouchableOpacity 
-              style={styles.forgotPasswordButton}
+            <TouchableOpacity style={styles.button} onPress={handleLogin}>
+              <Text style={styles.buttonText}>Login</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.button1}
               onPress={() => setShowForgotPassword(true)}
             >
               <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.button} onPress={handleLogin}>
-              <Text style={styles.buttonText}>Login</Text>
             </TouchableOpacity>
           </>
         ) : (
@@ -85,21 +89,24 @@ export default function Login() {
               Enter your email or phone number to receive reset instructions
             </Text>
 
-            <TextInput
-              style={styles.input}
-              placeholder="Phone number or email"
-              placeholderTextColor="#A0AEC0"
-              value={identifier}
-              onChangeText={setIdentifier}
-              keyboardType="default"
-              autoCapitalize="none"
-            />
+            <View style={{ width: '100%', marginBottom: 8 }}>
+              
+              <TextInput
+                style={styles.input}
+                placeholder="Phone number or email"
+                placeholderTextColor="#A0AEC0"
+                value={identifier}
+                onChangeText={setIdentifier}
+                keyboardType="default"
+                autoCapitalize="none"
+              />
+            </View>
 
             <TouchableOpacity style={styles.button} onPress={handleForgotPassword}>
               <Text style={styles.buttonText}>Send Reset Link</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.backButton}
               onPress={() => setShowForgotPassword(false)}
             >
@@ -109,7 +116,7 @@ export default function Login() {
         )}
 
         {!showForgotPassword && (
-          <TouchableOpacity onPress={() => router.push('/register')}>
+          <TouchableOpacity onPress={() => router.push('/register' as any)}>
             <Text style={styles.registerText}>
               Don't have an account? <Text style={styles.registerLink}>Register</Text>
             </Text>
@@ -121,9 +128,6 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  scrollContainer: {
-    flexGrow: 1,
-  },
   container: {
     flex: 1,
     justifyContent: 'center',
@@ -139,9 +143,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     alignSelf: 'center',
     textAlign: 'center',
+    paddingHorizontal: 0,
   },
   input: {
-    width: '100%',
+    width: 280,
     height: 48,
     backgroundColor: '#23263A',
     borderRadius: 10,
@@ -151,9 +156,10 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     borderWidth: 1,
     borderColor: '#31344B',
+    alignSelf: 'center',
   },
   button: {
-    width: '100%',
+    width: 280,
     backgroundColor: '#3A86FF',
     paddingVertical: 14,
     borderRadius: 10,
@@ -171,12 +177,20 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     letterSpacing: 1.1,
   },
+  registerText: {
+  color: '#A0AEC0',
+  marginTop: 20,
+},
+  registerLink: {
+    color: '#3A86FF',
+    fontWeight: 'bold',
+  },
   forgotPasswordButton: {
     alignSelf: 'flex-end',
     marginBottom: 20,
   },
   forgotPasswordText: {
-    color: '#3A86FF',
+    color: 'white',
     fontSize: 14,
   },
   forgotPasswordTitle: {
@@ -199,12 +213,17 @@ const styles = StyleSheet.create({
     color: '#A0AEC0',
     fontSize: 14,
   },
-  registerText: {
-    color: '#A0AEC0',
-    marginTop: 20,
-  },
-  registerLink: {
-    color: '#3A86FF',
-    fontWeight: 'bold',
-  },
+  button1: {
+    width: 280,
+    //backgroundColor: 'white',
+    //paddingVertical: 14,
+    //borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 10,
+    //shadowColor: 'white',
+    //shadowOffset: { width: 0, height: 4 },
+    //shadowOpacity: 0.3,
+    //shadowRadius: 6,
+    elevation: 4,
+  }
 });

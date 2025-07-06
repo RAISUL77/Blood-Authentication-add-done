@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import React, { useState } from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { auth } from '../firebase.js';
 
 type FormData = {
   name: string;
@@ -38,7 +40,7 @@ export default function Register() {
     return Math.floor(100000 + Math.random() * 900000).toString();
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (!formData.name || !formData.email || !formData.phone || !formData.bloodGroup || !formData.password) {
       Alert.alert('Error', 'Please fill all required fields');
       return;
@@ -49,13 +51,18 @@ export default function Register() {
       return;
     }
 
-    // Generate and send OTP (in a real app, you would send this to the user's email/phone)
-    const otp = generateOtp();
-    setGeneratedOtp(otp);
-    setShowOtpModal(true);
-    
-    // For demo purposes, we'll show the OTP in an alert
-    Alert.alert('OTP Sent', `Your OTP is ${otp} (This would be sent via SMS/Email in production)`);
+    // Firebase email/password registration
+    try {
+      await createUserWithEmailAndPassword(auth, formData.email, formData.password);
+      // Generate and send OTP (in a real app, you would send this to the user's email/phone)
+      const otp = generateOtp();
+      setGeneratedOtp(otp);
+      setShowOtpModal(true);
+      // For demo purposes, we'll show the OTP in an alert
+      Alert.alert('OTP Sent', `Your OTP is ${otp} (This would be sent via SMS/Email in production)`);
+    } catch (error: any) {
+      Alert.alert('Registration Error', error.message || 'Failed to register.');
+    }
   };
 
   const verifyOtp = () => {
@@ -67,7 +74,7 @@ export default function Register() {
       router.replace({
         pathname: '/(tabs)/Profile',
         params: { ...formData },
-      });
+      } as any);
     } else {
       Alert.alert('Error', 'Invalid OTP. Please try again.');
     }
@@ -166,7 +173,7 @@ export default function Register() {
           <Text style={styles.buttonText}>Register</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => router.replace('/login')}>
+        <TouchableOpacity onPress={() => router.replace('/login' as any)}>
           <Text style={styles.loginText}>
             Already have an account? <Text style={styles.loginLink}>Login</Text>
           </Text>

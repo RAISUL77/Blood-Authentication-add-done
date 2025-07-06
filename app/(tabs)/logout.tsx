@@ -1,13 +1,13 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export default function Logout() {
   const router = useRouter();
 
   const handleLogout = () => {
     // Here you would clear any auth tokens or user state if needed
-    router.replace('/login');
+    router.replace('/login' as any);
   };
 
   return (

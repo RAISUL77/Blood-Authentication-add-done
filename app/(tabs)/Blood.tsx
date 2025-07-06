@@ -11,13 +11,12 @@ type BloodRequest = {
   urgency: string;
   phone: string;
   coordinates: string;
-  distance?: number;
 };
 
 const bloodRequests: BloodRequest[] = [
   {
     id: '1',
-    name: 'John Doe',
+    name: 'Md Nadim',
     location: 'Rajshahi Medical,Rajshahi',
     bloodGroup: 'A+',
     urgency: 'High',
@@ -26,7 +25,7 @@ const bloodRequests: BloodRequest[] = [
   },
   {
     id: '2',
-    name: 'Priya Sharma',
+    name: 'Rubaiyat Kabir',
     location: 'Dhaka Medical College, Dhaka',
     bloodGroup: 'O-',
     urgency: 'Medium',
@@ -35,28 +34,32 @@ const bloodRequests: BloodRequest[] = [
   },
   {
     id: '3',
-    name: 'Rahul Kumar',
+    name: 'Raisul Islam',
     location: 'Chittagong Medical College, Chittagong',
     bloodGroup: 'B+',
     urgency: 'Critical',
     phone: '01812345678',
     coordinates: 'Chittagong Medical College, Chittagong' // Chittagong coordinates
   },
+  {
+    id: '4',
+    name: 'Sadia Afrin',
+    location: 'Sylhet Osmani Medical College, Sylhet',
+    bloodGroup: 'AB+',
+    urgency: 'Low',
+    phone: '01987654321',
+    coordinates: 'Sylhet Osmani Medical College, Sylhet' // Sylhet coordinates
+  },
+  {
+    id: '5',
+    name: 'Md Momin sarkar',
+    location: 'Khulna Medical College, Khulna',
+    bloodGroup: 'O+',
+    urgency: 'High',
+    phone: '01765432109',
+    coordinates: 'Khulna Medical College, Khulna' // Khulna coordinates
+  }
 ];
-
-const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-  const R = 6371; // Earth radius in km
-  const dLat = deg2rad(lat2 - lat1);
-  const dLon = deg2rad(lon2 - lon1);
-  const a = 
-    Math.sin(dLat/2) * Math.sin(dLat/2) +
-    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
-    Math.sin(dLon/2) * Math.sin(dLon/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-  return R * c; // Distance in km
-};
-
-const deg2rad = (deg: number) => deg * (Math.PI/180);
 
 export default function Blood() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -109,25 +112,6 @@ export default function Blood() {
 
   useEffect(() => {
     let results = [...bloodRequests];
-    
-    // Calculate distances if we have user location
-    if (userLocation) {
-      results = results.map(request => {
-        try {
-          const [lat, lon] = request.coordinates.split(',').map(Number);
-          const distance = calculateDistance(
-            userLocation.latitude,
-            userLocation.longitude,
-            lat,
-            lon
-          );
-          return { ...request, distance };
-        } catch (error) {
-          console.error('Error calculating distance:', error);
-          return request;
-        }
-      });
-    }
 
     // Filter by search query
     if (searchQuery) {
@@ -138,13 +122,8 @@ export default function Blood() {
       );
     }
 
-    // Sort by distance if available
-    if (userLocation) {
-      results.sort((a, b) => (a.distance || Infinity) - (b.distance || Infinity));
-    }
-
     setFilteredRequests(results);
-  }, [searchQuery, userLocation]);
+  }, [searchQuery]);
 
   const handleCall = (phoneNumber: string) => {
     Linking.openURL(`tel:${phoneNumber}`);
@@ -174,7 +153,7 @@ export default function Blood() {
     return (
       <View style={[styles.container, styles.loadingContainer]}>
         <ActivityIndicator size="large" color="#d10000" />
-        <Text style={styles.loadingText}>location...</Text>
+        <Text style={styles.loadingText}>loading..</Text>
       </View>
     );
   }
@@ -262,7 +241,7 @@ export default function Blood() {
                   onPress={() => handleOpenMapsWithCurrentLocation(item.coordinates)}
                 >
                   <Text style={styles.mapButtonText}>
-                    <MaterialIcons name="directions" size={16} color="#fff" />Distance
+                    <MaterialIcons name="directions" size={16} color="#fff" /> Directions
                   </Text>
                 </TouchableOpacity>
               </View>
