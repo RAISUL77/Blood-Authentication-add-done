@@ -1,16 +1,37 @@
 
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { getAuth } from 'firebase/auth';
+import {  ref, onValue } from 'firebase/database';
+import { db } from '@/firebase';
 
 export default function ProfileScreen() {
-  // Get params from navigation
-  const params = useLocalSearchParams();
-  // Fallbacks for demo if not coming from registration
-  const name = params.name || 'N/A';
-  const email = params.email || 'N/A';
-  const phone = params.phone || 'N/A';
-  const address = params.address || 'N/A';
-  const bloodGroup = params.bloodGroup || 'N/A';
+  const [userData, setUserData] = useState<any>(null);
+
+  useEffect(() => {
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if (user) {
+      const userRef = ref(db, `users/${user.uid}`);
+      const unsubscribe = onValue(userRef, (snapshot) => {
+        setUserData(snapshot.val());
+      });
+
+      return () => unsubscribe();
+    }
+  }, []);
+
+  if (!userData) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Loading...</Text>
+      </View>
+    );
+  }
+
+  const { name, email, phone, address, bloodGroup } = userData;
 
   return (
     <View style={styles.container}>
@@ -50,6 +71,7 @@ export default function ProfileScreen() {
       </View>
     </View>
   );
+  
 }
 const styles = StyleSheet.create({
   container: {

@@ -7,6 +7,7 @@ export const options = {
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 
 export default function Login() {
   const [identifier, setIdentifier] = useState(''); // Can be email or phone
@@ -25,9 +26,30 @@ export default function Login() {
       Alert.alert('Error', 'Password must be at least 6 characters');
       return;
     }
-
-    // Here you would typically verify credentials with your backend
-    router.replace('/(tabs)/Home' as any);
+    // Try to login with Firebase Auth
+    const auth = getAuth();
+    signInWithEmailAndPassword(auth, identifier, password)
+      .then((userCredential) => {
+        const user = userCredential.user;
+        if (user.emailVerified) {
+          router.replace('/(tabs)/Home' as any);
+        } else {
+          Alert.alert(
+            'Email Not Verified',
+            'Please verify your email address before logging in.'
+          );
+          auth.signOut();
+        }
+      })
+      .catch((error) => {
+        let message = 'Login failed. Please check your credentials.';
+        if (error.code === 'auth/user-not-found') {
+          message = 'No user found with this email or phone.';
+        } else if (error.code === 'auth/wrong-password') {
+          message = 'Incorrect password.';
+        }
+        Alert.alert('Error', message);
+      });
   };
 
   const handleForgotPassword = () => {

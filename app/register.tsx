@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import React, { useState } from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { auth } from '../firebase.js';
+import { auth, db } from '../firebase.js';
+import { ref, set } from 'firebase/database';
 
 type FormData = {
   name: string;
@@ -27,63 +28,45 @@ export default function Register() {
     confirmPassword: ''
   });
 
-  const [otp, setOtp] = useState<string>('');
-  const [generatedOtp, setGeneratedOtp] = useState<string>('');
-  const [showOtpModal, setShowOtpModal] = useState<boolean>(false);
-  const [isVerified, setIsVerified] = useState<boolean>(false);
 
   const router = useRouter();
   const bloodGroups: BloodGroup[] = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-  const generateOtp = (): string => {
-    // Generate a 6-digit random number
-    return Math.floor(100000 + Math.random() * 900000).toString();
-  };
 
   const handleRegister = async () => {
-    if (!formData.name || !formData.email || !formData.phone || !formData.bloodGroup || !formData.password) {
+    const { name, email, phone, address, bloodGroup, password, confirmPassword } = formData;
+
+    if (!name || !email || !phone || !bloodGroup || !password) {
       Alert.alert('Error', 'Please fill all required fields');
       return;
     }
 
-    if (formData.password !== formData.confirmPassword) {
+    if (password !== confirmPassword) {
       Alert.alert('Error', 'Passwords do not match');
       return;
     }
 
-    // Firebase email/password registration
     try {
-      await createUserWithEmailAndPassword(auth, formData.email, formData.password);
-      // Generate and send OTP (in a real app, you would send this to the user's email/phone)
-      const otp = generateOtp();
-      setGeneratedOtp(otp);
-      setShowOtpModal(true);
-      // For demo purposes, we'll show the OTP in an alert
-      Alert.alert('OTP Sent', `Your OTP is ${otp} (This would be sent via SMS/Email in production)`);
+      const { user } = await createUserWithEmailAndPassword(auth, email, password);
+      await Promise.all([
+        sendEmailVerification(user),
+        set(ref(db, `users/${user.uid}`), {
+          name,
+          email,
+          phone,
+          address,
+          bloodGroup,
+          uid: user.uid
+        })
+      ]);
+      Alert.alert(
+        'Registration Successful',
+        'A verification email has been sent. Please verify your email before logging in.'
+      );
+      router.replace('/login' as any);
     } catch (error: any) {
       Alert.alert('Registration Error', error.message || 'Failed to register.');
     }
-  };
-
-  const verifyOtp = () => {
-    if (otp === generatedOtp) {
-      setIsVerified(true);
-      setShowOtpModal(false);
-      Alert.alert('Success', 'Registration successful!');
-      // Navigate to Profile and pass formData as params
-      router.replace({
-        pathname: '/(tabs)/Profile',
-        params: { ...formData },
-      } as any);
-    } else {
-      Alert.alert('Error', 'Invalid OTP. Please try again.');
-    }
-  };
-
-  const resendOtp = () => {
-    const newOtp = generateOtp();
-    setGeneratedOtp(newOtp);
-    Alert.alert('OTP Resent', `Your new OTP is ${newOtp} (This would be sent via SMS/Email in production)`);
   };
 
   const handleChange = (name: keyof FormData, value: string) => {
@@ -180,41 +163,7 @@ export default function Register() {
         </TouchableOpacity>
 
         {/* OTP Verification Modal */}
-        <Modal
-          visible={showOtpModal}
-          transparent={true}
-          animationType="slide"
-          onRequestClose={() => setShowOtpModal(false)}
-        >
-          <View style={styles.modalContainer}>
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>OTP Verification</Text>
-              <Text style={styles.modalText}>
-                We've sent a 6-digit OTP to your email/phone. Please enter it below.
-              </Text>
-              
-              <TextInput
-                style={styles.otpInput}
-                placeholder="Enter OTP"
-                placeholderTextColor="#A0AEC0"
-                value={otp}
-                onChangeText={setOtp}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-              
-              <TouchableOpacity style={styles.verifyButton} onPress={verifyOtp}>
-                <Text style={styles.verifyButtonText}>Verify</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity onPress={resendOtp}>
-                <Text style={styles.resendText}>
-                  Didn't receive OTP? <Text style={styles.resendLink}>Resend</Text>
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+        
       </View>
     </ScrollView>
   );

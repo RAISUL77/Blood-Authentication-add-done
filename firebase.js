@@ -1,21 +1,18 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+import { getAuth } from "firebase/auth";
+import { getDatabase } from "firebase/database";
 const firebaseConfig = {
-  apiKey: "AIzaSyBdFhITMogFQ14qmNwu4ym4SRZdZERwPhE",
-  authDomain: "auth-93732.firebaseapp.com",
-  projectId: "auth-93732",
-  storageBucket: "auth-93732.firebasestorage.app",
-  messagingSenderId: "233119747514",
-  appId: "1:233119747514:web:274a25470899e874f82183",
-  measurementId: "G-CKGB6DQ1TY"
+  apiKey: "AIzaSyBT9Vh1PJ8t5OmgG_WpYg3QOu7pvFr4-KA",
+  authDomain: "blood-finder-8ac37.firebaseapp.com",
+  databaseURL: "https://blood-finder-8ac37-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "blood-finder-8ac37",
+  storageBucket: "blood-finder-8ac37.firebasestorage.app",
+  messagingSenderId: "99424365735",
+  appId: "1:99424365735:web:5c397f609df26386b0bf82"
 };
 
-// Initialize Firebase
-import { getAuth } from "firebase/auth";
+
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+export const db = getDatabase(app,"https://blood-finder-8ac37-default-rtdb.asia-southeast1.firebasedatabase.app/");
