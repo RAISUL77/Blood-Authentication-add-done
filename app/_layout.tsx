@@ -29,6 +29,18 @@ export default function RootLayout() {
           headerShown: false,
         }} 
       />
+      <Stack.Screen 
+        name="users" 
+        options={{
+          headerShown: false,
+        }} 
+      />
+      <Stack.Screen 
+        name="bloodBank" 
+        options={{
+          headerShown: false,
+        }} 
+      />
     </Stack>
   );
 }
