@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import React, { useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, Switch } from 'react-native';
 import { auth, db } from '../firebase.js';
 import { ref, set } from 'firebase/database';
 
@@ -13,11 +13,26 @@ type FormData = {
   bloodGroup: string;
   password: string;
   confirmPassword: string;
+  asDonor: boolean;
+};
+
+type BloodBankFormData = {
+  bankName: string;
+  licenseNumber: string;
+  contactPerson: string;
+  email: string;
+  phone: string;
+  address: string;
+  password: string;
+  confirmPassword: string;
 };
 
 type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
 
 export default function Register() {
+  const [showModal, setShowModal] = useState(true);
+  const [registerType, setRegisterType] = useState<'user' | 'bloodbank' | null>(null);
+
   const [formData, setFormData] = useState<FormData>({
     name: '',
     email: '',
@@ -25,27 +40,35 @@ export default function Register() {
     address: '',
     bloodGroup: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    asDonor: false,
   });
 
+  const [bloodBankData, setBloodBankData] = useState<BloodBankFormData>({
+    bankName: '',
+    licenseNumber: '',
+    contactPerson: '',
+    email: '',
+    phone: '',
+    address: '',
+    password: '',
+    confirmPassword: '',
+  });
 
   const router = useRouter();
   const bloodGroups: BloodGroup[] = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-
-  const handleRegister = async () => {
-    const { name, email, phone, address, bloodGroup, password, confirmPassword } = formData;
-
+  // Registration handlers
+  const handleRegisterUser = async () => {
+    const { name, email, phone, address, bloodGroup, password, confirmPassword, asDonor } = formData;
     if (!name || !email || !phone || !bloodGroup || !password) {
       Alert.alert('Error', 'Please fill all required fields');
       return;
     }
-
     if (password !== confirmPassword) {
       Alert.alert('Error', 'Passwords do not match');
       return;
     }
-
     try {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
       await Promise.all([
@@ -56,6 +79,7 @@ export default function Register() {
           phone,
           address,
           bloodGroup,
+          asDonor,
           uid: user.uid
         })
       ]);
@@ -69,247 +93,381 @@ export default function Register() {
     }
   };
 
-  const handleChange = (name: keyof FormData, value: string) => {
+  const handleRegisterBloodBank = async () => {
+    const { bankName, licenseNumber, contactPerson, email, phone, address, password, confirmPassword } = bloodBankData;
+    if (!bankName || !licenseNumber || !contactPerson || !email || !phone || !address || !password) {
+      Alert.alert('Error', 'Please fill all required fields');
+      return;
+    }
+    if (password !== confirmPassword) {
+      Alert.alert('Error', 'Passwords do not match');
+      return;
+    }
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, email, password);
+      await Promise.all([
+        sendEmailVerification(user),
+        set(ref(db, `bloodbanks/${user.uid}`), {
+          bankName,
+          licenseNumber,
+          contactPerson,
+          email,
+          phone,
+          address,
+          uid: user.uid
+        })
+      ]);
+      Alert.alert(
+        'Registration Successful',
+        'A verification email has been sent. Please verify your email before logging in.'
+      );
+      router.replace('/login' as any);
+    } catch (error: any) {
+      Alert.alert('Registration Error', error.message || 'Failed to register.');
+    }
+  };
+
+  // Form change handlers
+  const handleChange = (name: keyof FormData, value: string | boolean) => {
     setFormData({
       ...formData,
       [name]: value
     });
   };
 
-  return (
-    <ScrollView contentContainerStyle={styles.scrollContainer}>
-      <View style={styles.container}>
-        <Text style={styles.title}>Create Account</Text>
-        
-        <TextInput
-          style={styles.input}
-          placeholder="Full Name*"
-          placeholderTextColor="#A0AEC0"
-          value={formData.name}
-          onChangeText={(text) => handleChange('name', text)}
-        />
+  const handleBloodBankChange = (name: keyof BloodBankFormData, value: string) => {
+    setBloodBankData({
+      ...bloodBankData,
+      [name]: value
+    });
+  };
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email*"
-          placeholderTextColor="#A0AEC0"
-          value={formData.email}
-          onChangeText={(text) => handleChange('email', text)}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-
-        <TextInput
-          style={styles.input}
-          placeholder="Phone Number*"
-          placeholderTextColor="#A0AEC0"
-          value={formData.phone}
-          onChangeText={(text) => handleChange('phone', text)}
-          keyboardType="phone-pad"
-        />
-
-        <TextInput
-          style={styles.input}
-          placeholder="Address"
-          placeholderTextColor="#A0AEC0"
-          value={formData.address}
-          onChangeText={(text) => handleChange('address', text)}
-        />
-
-        <View style={styles.pickerContainer}>
-          <Text style={styles.pickerLabel}>Blood Group*</Text>
-          <View style={styles.bloodGroupContainer}>
-            {bloodGroups.map(group => (
-              <TouchableOpacity
-                key={group}
-                style={[
-                  styles.bloodGroupButton,
-                  formData.bloodGroup === group && styles.selectedBloodGroup
-                ]}
-                onPress={() => handleChange('bloodGroup', group)}
-              >
-                <Text style={styles.bloodGroupText}>{group}</Text>
-              </TouchableOpacity>
-            ))}
+  // Modal for selection
+  if (showModal) {
+    return (
+      <Modal visible={true} transparent animationType="fade">
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Register As</Text>
+            <TouchableOpacity
+              style={styles.button}
+              onPress={() => {
+                setRegisterType('user');
+                setShowModal(false);
+              }}
+            >
+              <Text style={styles.buttonText}>User</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.button}
+              onPress={() => {
+                setRegisterType('bloodbank');
+                setShowModal(false);
+              }}
+            >
+              <Text style={styles.buttonText}>Blood Bank</Text>
+            </TouchableOpacity>
           </View>
         </View>
+      </Modal>
+    );
+  }
 
-        <TextInput
-          style={styles.input}
-          placeholder="Password*"
-          placeholderTextColor="#A0AEC0"
-          value={formData.password}
-          onChangeText={(text) => handleChange('password', text)}
-          secureTextEntry
-        />
+  // User Registration Form
+  if (registerType === 'user') {
+    return (
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <View style={styles.container}>
+          <Text style={styles.title}>User Registration</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Full Name*"
+            placeholderTextColor="#A0AEC0"
+            value={formData.name}
+            onChangeText={(text) => handleChange('name', text)}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Email*"
+            placeholderTextColor="#A0AEC0"
+            value={formData.email}
+            onChangeText={(text) => handleChange('email', text)}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Phone Number*"
+            placeholderTextColor="#A0AEC0"
+            value={formData.phone}
+            onChangeText={(text) => handleChange('phone', text)}
+            keyboardType="phone-pad"
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Address"
+            placeholderTextColor="#A0AEC0"
+            value={formData.address}
+            onChangeText={(text) => handleChange('address', text)}
+          />
+          <View style={styles.pickerContainer}>
+            <Text style={styles.pickerLabel}>Blood Group*</Text>
+            <View style={styles.bloodGroupContainer}>
+              {bloodGroups.map(group => (
+                <TouchableOpacity
+                  key={group}
+                  style={[
+                    styles.bloodGroupButton,
+                    formData.bloodGroup === group && styles.selectedBloodGroup
+                  ]}
+                  onPress={() => handleChange('bloodGroup', group)}
+                >
+                  <Text style={styles.bloodGroupText}>{group}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+          <View style={styles.switchRow}>
+            <Text style={styles.switchLabel}>Register as Donor</Text>
+            <Switch
+              value={formData.asDonor}
+              onValueChange={(value) => handleChange('asDonor', value)}
+              trackColor={{ false: "#31344B", true: "#3A86FF" }}
+              thumbColor="#fff"
+            />
+          </View>
+          <TextInput
+            style={styles.input}
+            placeholder="Password*"
+            placeholderTextColor="#A0AEC0"
+            value={formData.password}
+            onChangeText={(text) => handleChange('password', text)}
+            secureTextEntry
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Confirm Password*"
+            placeholderTextColor="#A0AEC0"
+            value={formData.confirmPassword}
+            onChangeText={(text) => handleChange('confirmPassword', text)}
+            secureTextEntry
+          />
+          <TouchableOpacity style={styles.button} onPress={handleRegisterUser}>
+            <Text style={styles.buttonText}>Register</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.replace('/login' as any)}>
+            <Text style={styles.loginText}>
+              Already have an account? <Text style={styles.loginLink}>Login</Text>
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    );
+  }
 
-        <TextInput
-          style={styles.input}
-          placeholder="Confirm Password*"
-          placeholderTextColor="#A0AEC0"
-          value={formData.confirmPassword}
-          onChangeText={(text) => handleChange('confirmPassword', text)}
-          secureTextEntry
-        />
+  // Blood Bank Registration Form
+  if (registerType === 'bloodbank') {
+    return (
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <View style={styles.container}>
+          <Text style={styles.title}>Blood Bank Registration</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Bank Name*"
+            placeholderTextColor="#A0AEC0"
+            value={bloodBankData.bankName}
+            onChangeText={(text) => handleBloodBankChange('bankName', text)}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="License Number*"
+            placeholderTextColor="#A0AEC0"
+            value={bloodBankData.licenseNumber}
+            onChangeText={(text) => handleBloodBankChange('licenseNumber', text)}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Contact Person*"
+            placeholderTextColor="#A0AEC0"
+            value={bloodBankData.contactPerson}
+            onChangeText={(text) => handleBloodBankChange('contactPerson', text)}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Email*"
+            placeholderTextColor="#A0AEC0"
+            value={bloodBankData.email}
+            onChangeText={(text) => handleBloodBankChange('email', text)}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Phone Number*"
+            placeholderTextColor="#A0AEC0"
+            value={bloodBankData.phone}
+            onChangeText={(text) => handleBloodBankChange('phone', text)}
+            keyboardType="phone-pad"
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Address*"
+            placeholderTextColor="#A0AEC0"
+            value={bloodBankData.address}
+            onChangeText={(text) => handleBloodBankChange('address', text)}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Password*"
+            placeholderTextColor="#A0AEC0"
+            value={bloodBankData.password}
+            onChangeText={(text) => handleBloodBankChange('password', text)}
+            secureTextEntry
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Confirm Password*"
+            placeholderTextColor="#A0AEC0"
+            value={bloodBankData.confirmPassword}
+            onChangeText={(text) => handleBloodBankChange('confirmPassword', text)}
+            secureTextEntry
+          />
+          <TouchableOpacity style={styles.button} onPress={handleRegisterBloodBank}>
+            <Text style={styles.buttonText}>Register</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.replace('/login' as any)}>
+            <Text style={styles.loginText}>
+              Already have an account? <Text style={styles.loginLink}>Login</Text>
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    );
+  }
 
-        <TouchableOpacity style={styles.button} onPress={handleRegister}>
-          <Text style={styles.buttonText}>Register</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={() => router.replace('/login' as any)}>
-          <Text style={styles.loginText}>
-            Already have an account? <Text style={styles.loginLink}>Login</Text>
-          </Text>
-        </TouchableOpacity>
-
-        {/* OTP Verification Modal */}
-        
-      </View>
-    </ScrollView>
-  );
+  return null;
 }
 
 const styles = StyleSheet.create({
-  scrollContainer: {
-    flexGrow: 1,
-  },
-  container: {
+  modalContainer: {
     flex: 1,
+    backgroundColor: 'rgba(49,52,75,0.7)',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#181A20',
-    padding: 24,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 30,
-    alignSelf: 'center',
-  },
-  input: {
-    width: '100%',
-    height: 48,
-    backgroundColor: '#23263A',
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    color: '#fff',
-    fontSize: 16,
-    marginBottom: 18,
-    borderWidth: 1,
-    borderColor: '#31344B',
-  },
-  pickerContainer: {
-    width: '100%',
-    marginBottom: 18,
-  },
-  pickerLabel: {
-    color: '#A0AEC0',
-    marginBottom: 8,
-    fontSize: 14,
-  },
-  bloodGroupContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  bloodGroupButton: {
-    width: '23%',
-    padding: 10,
-    marginBottom: 8,
-    backgroundColor: '#23263A',
-    borderRadius: 8,
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 32,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#31344B',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
   },
-  selectedBloodGroup: {
-    backgroundColor: '#3A86FF',
-    borderColor: '#3A86FF',
-  },
-  bloodGroupText: {
-    color: '#fff',
-    fontSize: 16,
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 24,
+    color: '#31344B',
   },
   button: {
-    width: '100%',
     backgroundColor: '#3A86FF',
-    paddingVertical: 14,
-    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+    marginVertical: 8,
     alignItems: 'center',
-    marginTop: 10,
-    marginBottom: 20,
+    width: 200,
   },
   buttonText: {
     color: '#fff',
     fontSize: 18,
     fontWeight: 'bold',
   },
+  scrollContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    backgroundColor: '#F7F8FA',
+    paddingVertical: 32,
+  },
+  container: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    borderRadius: 16,
+    padding: 24,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#31344B',
+    marginBottom: 24,
+    textAlign: 'center',
+  },
+  input: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    fontSize: 16,
+    color: '#31344B',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  pickerContainer: {
+    marginBottom: 16,
+  },
+  pickerLabel: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#31344B',
+    marginBottom: 8,
+  },
+  bloodGroupContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  bloodGroupButton: {
+    backgroundColor: '#E2E8F0',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  selectedBloodGroup: {
+    backgroundColor: '#3A86FF',
+  },
+  bloodGroupText: {
+    color: '#31344B',
+    fontWeight: 'bold',
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+    justifyContent: 'space-between',
+  },
+  switchLabel: {
+    fontSize: 16,
+    color: '#31344B',
+    fontWeight: 'bold',
+  },
   loginText: {
-    color: '#A0AEC0',
     marginTop: 16,
+    fontSize: 16,
+    color: '#31344B',
+    textAlign: 'center',
   },
   loginLink: {
-    color: '#3A86FF',
-    fontWeight: 'bold',
-  },
-  // OTP Modal Styles
-  modalContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-  },
-  modalContent: {
-    width: '85%',
-    backgroundColor: '#23263A',
-    borderRadius: 15,
-    padding: 25,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 15,
-  },
-  modalText: {
-    color: '#A0AEC0',
-    textAlign: 'center',
-    marginBottom: 25,
-    fontSize: 15,
-  },
-  otpInput: {
-    width: '100%',
-    height: 50,
-    backgroundColor: '#181A20',
-    borderRadius: 10,
-    paddingHorizontal: 20,
-    color: '#fff',
-    fontSize: 18,
-    marginBottom: 25,
-    textAlign: 'center',
-    borderWidth: 1,
-    borderColor: '#31344B',
-  },
-  verifyButton: {
-    width: '100%',
-    backgroundColor: '#3A86FF',
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginBottom: 15,
-  },
-  verifyButtonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  resendText: {
-    color: '#A0AEC0',
-    marginTop: 10,
-  },
-  resendLink: {
     color: '#3A86FF',
     fontWeight: 'bold',
   },

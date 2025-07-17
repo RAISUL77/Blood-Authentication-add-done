@@ -1,14 +1,17 @@
 
-export const options = {
-  headerTitle: 'Login',
-  headerTitleAlign: 'center',
-};
+
 
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth, db } from '@/firebase';
+import {  ref, get } from 'firebase/database';
 
+export const options = {
+  headerTitle: 'Login',
+  headerTitleAlign: 'center',
+};
 export default function Login() {
   const [identifier, setIdentifier] = useState(''); // Can be email or phone
   const [password, setPassword] = useState('');
@@ -27,19 +30,23 @@ export default function Login() {
       return;
     }
     // Try to login with Firebase Auth
-    const auth = getAuth();
     signInWithEmailAndPassword(auth, identifier, password)
       .then((userCredential) => {
         const user = userCredential.user;
-        if (user.emailVerified) {
-          router.replace('/(tabs)/Home' as any);
-        } else {
-          Alert.alert(
-            'Email Not Verified',
-            'Please verify your email address before logging in.'
-          );
-          auth.signOut();
-        }
+        get(ref(db, `users/${user.uid}`)).then((snapshot) => {
+          if (snapshot.exists()) {
+            router.replace('/users/(tabs)' as any);
+          } else {
+            get(ref(db, `bloodBank/${user.uid}`)).then((bankSnap) => {
+              if (bankSnap.exists()) {
+                router.replace('/bloodBank/(tabs)' as any);
+              } else {
+                Alert.alert('Error', 'User type not found.');
+                auth.signOut();
+              }
+            });
+          }
+        });
       })
       .catch((error) => {
         let message = 'Login failed. Please check your credentials.';
@@ -140,7 +147,7 @@ export default function Login() {
         {!showForgotPassword && (
           <TouchableOpacity onPress={() => router.push('/register' as any)}>
             <Text style={styles.registerText}>
-              Don't have an account? <Text style={styles.registerLink}>Register</Text>
+              Do not have an account? <Text style={styles.registerLink}>Register</Text>
             </Text>
           </TouchableOpacity>
         )}
