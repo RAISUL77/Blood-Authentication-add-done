@@ -348,7 +348,7 @@ export default function Register() {
   return null;
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
     backgroundColor: 'rgba(49,52,75,0.7)',
