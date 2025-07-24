@@ -20,7 +20,7 @@ export default function _layout() {
             }}
         />
         <Tabs.Screen
-            name="Settings"
+            name="add"
             options={{
             headerTitle: 'Settings',
             headerTitleAlign: 'center',

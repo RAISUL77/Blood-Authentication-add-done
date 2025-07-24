@@ -111,11 +111,23 @@ export default function Donate() {
         }
     };
 
-    const handleOpenMapsWithCurrentLocation = (coordinates: string) => {
-        if (userLocation) {
+    const handleOpenMapsWithCurrentLocation = async(location: string) => {
+        let coordinates: string | undefined = undefined;
+
+        try {
+            const geocode = await Location.geocodeAsync(location);
+            if (geocode && geocode.length > 0) {
+                const { latitude, longitude } = geocode[0];
+                coordinates = `${latitude},${longitude}`;
+            }
+        } catch (error) {
+            console.error('Geocoding error:', error);
+        }
+
+        if (userLocation && coordinates) {
             Linking.openURL(`https://www.google.com/maps/dir/?api=1&origin=${userLocation.latitude},${userLocation.longitude}&destination=${coordinates}&travelmode=driving`);
-        } else {
-            handleOpenMaps('', coordinates);
+        }  else {
+            Alert.alert('Location unavailable', 'No coordinates provided for destination.');
         }
     };
 
@@ -193,16 +205,16 @@ export default function Donate() {
                             <Text style={styles.detail}>Contact: {item.contact}</Text>
                             <View style={styles.buttonContainer}>
                                 <TouchableOpacity 
-                                    style={styles.callButton} 
+                                    style={styles.mapButton} 
                                     onPress={() => handleCall(item.contact)}
                                 >
                                     <Text style={styles.callButtonText}>
-                                        <MaterialIcons name="call" size={16} color="#fff" /> Call
+                                        Accept
                                     </Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity 
-                                    style={styles.mapButton}
-                                    onPress={() => handleOpenMapsWithCurrentLocation(item.coordinates)}
+                                    style={styles.callButton}
+                                    onPress={() => handleOpenMapsWithCurrentLocation(item.location)}
                                 >
                                     <Text style={styles.mapButtonText}>
                                         <MaterialIcons name="directions" size={16} color="#fff" /> Directions
