@@ -1,8 +1,8 @@
-import { View, Text, TextInput, Button } from 'react-native'
-import React, { useState } from 'react'
-import { getDatabase, ref, push } from 'firebase/database';
+import { auth, db } from '@/firebaseConfig';
 import { router } from 'expo-router';
-import { db } from '@/firebase';
+import { push, ref } from 'firebase/database';
+import React, { useState } from 'react';
+import { Button, Text, TextInput, View } from 'react-native';
 
 export default function Request() {
     const [name, setName] = useState('');
@@ -11,13 +11,20 @@ export default function Request() {
     const [contact, setContact] = useState('');
     const [condition, setCondition] = useState('Stable');
     const [quantity, setQuantity] = useState(''); // New field
-
+    const [status, setStatus] = useState('pending'); // New field for request status
     const conditions = ['Stable', 'Serious', 'Critical'];
 
-    const handleSubmit = () => {
 
-        const requestData = { name, bloodGroup, location, contact, condition, quantity };
-        push(ref(db, 'requests'), requestData)
+    const handleSubmit = () => {
+        const currentUser = auth.currentUser;
+
+        if (!currentUser) {
+            console.error('No user is currently signed in.');
+            return;
+        }
+
+        const requestData = { name, bloodGroup, location, contact, condition, quantity, status };
+        push(ref(db, `requests/${currentUser.uid}`), requestData)
             .then(() => {
                 router.replace('/users/(tabs)' as any);
             })
@@ -38,13 +45,16 @@ export default function Request() {
                 autoCapitalize="words"
             />
             <Text>Blood Group</Text>
-            <TextInput
-                style={{ borderWidth: 1, marginBottom: 8, padding: 8 }}
-                value={bloodGroup}
-                onChangeText={setBloodGroup}
-                placeholder="e.g. A+, B-, O+"
-                autoCapitalize="characters"
-            />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
+                {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((group) => (
+                    <Button
+                        key={group}
+                        title={group}
+                        onPress={() => setBloodGroup(group)}
+                        color={bloodGroup === group ? 'red' : undefined}
+                    />
+                ))}
+            </View>
             <Text>Location</Text>
             <TextInput
                 style={{ borderWidth: 1, marginBottom: 8, padding: 8 }}

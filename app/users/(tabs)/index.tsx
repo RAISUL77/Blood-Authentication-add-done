@@ -9,9 +9,9 @@ export default function Home() {
   // State for pressed effect
   const [pressedBtn, setPressedBtn] = useState('');
   const buttons = [
-    { label: 'Profile', route: '/users/(tabs)/Profile' },
     { label: 'Request for Blood', route: '/screens/Request' },
-    { label: 'Logout', route: '/(tabs)/logout' },
+    { label: 'My Requests', route: '/screens/Requests' },
+    { label: 'Logout', route: '/logout' },
   ];
   return (
     <View style={styles.container}>

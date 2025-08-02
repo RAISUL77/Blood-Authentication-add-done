@@ -1,12 +1,8 @@
-
-
-
+import { auth } from '@/firebaseConfig';
 import { useRouter } from 'expo-router';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth, db } from '@/firebase';
-import {  ref, get } from 'firebase/database';
 
 export const options = {
   headerTitle: 'Login',
@@ -31,22 +27,8 @@ export default function Login() {
     }
     // Try to login with Firebase Auth
     signInWithEmailAndPassword(auth, identifier, password)
-      .then((userCredential) => {
-        const user = userCredential.user;
-        get(ref(db, `users/${user.uid}`)).then((snapshot) => {
-          if (snapshot.exists()) {
-            router.replace('/users/(tabs)' as any);
-          } else {
-            get(ref(db, `bloodBank/${user.uid}`)).then((bankSnap) => {
-              if (bankSnap.exists()) {
-                router.replace('/bloodBank/(tabs)' as any);
-              } else {
-                Alert.alert('Error', 'User type not found.');
-                auth.signOut();
-              }
-            });
-          }
-        });
+      .then(() => {
+        router.replace('/users/(tabs)' as any);
       })
       .catch((error) => {
         let message = 'Login failed. Please check your credentials.';
