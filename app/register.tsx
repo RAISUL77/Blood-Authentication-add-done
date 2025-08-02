@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
-import React, { useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, Switch } from 'react-native';
-import { auth, db } from '../firebase.js';
 import { ref, set } from 'firebase/database';
+import React, { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { auth, db } from '../firebaseConfig.js';
 
 type FormData = {
   name: string;
@@ -30,8 +30,6 @@ type BloodBankFormData = {
 type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
 
 export default function Register() {
-  const [showModal, setShowModal] = useState(true);
-  const [registerType, setRegisterType] = useState<'user' | 'bloodbank' | null>(null);
 
   const [formData, setFormData] = useState<FormData>({
     name: '',
@@ -44,16 +42,6 @@ export default function Register() {
     asDonor: false,
   });
 
-  const [bloodBankData, setBloodBankData] = useState<BloodBankFormData>({
-    bankName: '',
-    licenseNumber: '',
-    contactPerson: '',
-    email: '',
-    phone: '',
-    address: '',
-    password: '',
-    confirmPassword: '',
-  });
 
   const router = useRouter();
   const bloodGroups: BloodGroup[] = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -93,40 +81,6 @@ export default function Register() {
     }
   };
 
-  const handleRegisterBloodBank = async () => {
-    const { bankName, licenseNumber, contactPerson, email, phone, address, password, confirmPassword } = bloodBankData;
-    if (!bankName || !licenseNumber || !contactPerson || !email || !phone || !address || !password) {
-      Alert.alert('Error', 'Please fill all required fields');
-      return;
-    }
-    if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
-      return;
-    }
-    try {
-      const { user } = await createUserWithEmailAndPassword(auth, email, password);
-      await Promise.all([
-        sendEmailVerification(user),
-        set(ref(db, `bloodbanks/${user.uid}`), {
-          bankName,
-          licenseNumber,
-          contactPerson,
-          email,
-          phone,
-          address,
-          uid: user.uid
-        })
-      ]);
-      Alert.alert(
-        'Registration Successful',
-        'A verification email has been sent. Please verify your email before logging in.'
-      );
-      router.replace('/login' as any);
-    } catch (error: any) {
-      Alert.alert('Registration Error', error.message || 'Failed to register.');
-    }
-  };
-
   // Form change handlers
   const handleChange = (name: keyof FormData, value: string | boolean) => {
     setFormData({
@@ -135,46 +89,7 @@ export default function Register() {
     });
   };
 
-  const handleBloodBankChange = (name: keyof BloodBankFormData, value: string) => {
-    setBloodBankData({
-      ...bloodBankData,
-      [name]: value
-    });
-  };
 
-  // Modal for selection
-  if (showModal) {
-    return (
-      <Modal visible={true} transparent animationType="fade">
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Register As</Text>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => {
-                setRegisterType('user');
-                setShowModal(false);
-              }}
-            >
-              <Text style={styles.buttonText}>User</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => {
-                setRegisterType('bloodbank');
-                setShowModal(false);
-              }}
-            >
-              <Text style={styles.buttonText}>Blood Bank</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-    );
-  }
-
-  // User Registration Form
-  if (registerType === 'user') {
     return (
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.container}>
@@ -264,89 +179,6 @@ export default function Register() {
       </ScrollView>
     );
   }
-
-  // Blood Bank Registration Form
-  if (registerType === 'bloodbank') {
-    return (
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.container}>
-          <Text style={styles.title}>Blood Bank Registration</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Bank Name*"
-            placeholderTextColor="#A0AEC0"
-            value={bloodBankData.bankName}
-            onChangeText={(text) => handleBloodBankChange('bankName', text)}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="License Number*"
-            placeholderTextColor="#A0AEC0"
-            value={bloodBankData.licenseNumber}
-            onChangeText={(text) => handleBloodBankChange('licenseNumber', text)}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Contact Person*"
-            placeholderTextColor="#A0AEC0"
-            value={bloodBankData.contactPerson}
-            onChangeText={(text) => handleBloodBankChange('contactPerson', text)}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Email*"
-            placeholderTextColor="#A0AEC0"
-            value={bloodBankData.email}
-            onChangeText={(text) => handleBloodBankChange('email', text)}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Phone Number*"
-            placeholderTextColor="#A0AEC0"
-            value={bloodBankData.phone}
-            onChangeText={(text) => handleBloodBankChange('phone', text)}
-            keyboardType="phone-pad"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Address*"
-            placeholderTextColor="#A0AEC0"
-            value={bloodBankData.address}
-            onChangeText={(text) => handleBloodBankChange('address', text)}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Password*"
-            placeholderTextColor="#A0AEC0"
-            value={bloodBankData.password}
-            onChangeText={(text) => handleBloodBankChange('password', text)}
-            secureTextEntry
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Confirm Password*"
-            placeholderTextColor="#A0AEC0"
-            value={bloodBankData.confirmPassword}
-            onChangeText={(text) => handleBloodBankChange('confirmPassword', text)}
-            secureTextEntry
-          />
-          <TouchableOpacity style={styles.button} onPress={handleRegisterBloodBank}>
-            <Text style={styles.buttonText}>Register</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => router.replace('/login' as any)}>
-            <Text style={styles.loginText}>
-              Already have an account? <Text style={styles.loginLink}>Login</Text>
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    );
-  }
-
-  return null;
-}
 
 export const styles = StyleSheet.create({
   modalContainer: {
