@@ -16,7 +16,7 @@ export default function Home() {
   return (
     <View style={styles.container}>
       <View style={styles.headerBox}>
-        <Image source={require('@/assets/images/partial-react-logo.png')} style={styles.logo} />
+        <Image source={require('@/assets/images/main.gif')} style={styles.logo} />
         <Text style={styles.title}>Welcome to Blood Connect</Text>
         <Text style={styles.subtitle}>Find and help blood donors & recipients easily</Text>
       </View>
@@ -37,7 +37,6 @@ export default function Home() {
           </TouchableOpacity>
         ))}
       </View>
-      {/* Info box removed as requested */}
     </View>
   );
 }
@@ -53,8 +52,8 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   logo: {
-    width: 80,
-    height: 80,
+    width: 250,
+    height: 250,
     marginBottom: 10,
     borderRadius: 20,
   },

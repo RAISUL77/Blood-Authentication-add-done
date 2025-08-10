@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { ref, set } from 'firebase/database';
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { auth, db } from '../firebaseConfig.js';
 
 type FormData = {
@@ -91,7 +91,14 @@ export default function Register() {
 
 
     return (
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <KeyboardAvoidingView
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    style={{ flex: 1 }}
+  >
+    <ScrollView 
+      contentContainerStyle={styles.scrollContainer}
+      keyboardShouldPersistTaps="handled"
+    >
         <View style={styles.container}>
           <Text style={styles.title}>User Registration</Text>
           <TextInput
@@ -177,130 +184,121 @@ export default function Register() {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    );
-  }
+    </KeyboardAvoidingView>
+  );
+}
 
 export const styles = StyleSheet.create({
-  modalContainer: {
-    flex: 1,
-    backgroundColor: 'rgba(49,52,75,0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 32,
-    alignItems: 'center',
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    marginBottom: 24,
-    color: '#31344B',
-  },
-  button: {
-    backgroundColor: '#3A86FF',
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-    borderRadius: 8,
-    marginVertical: 8,
-    alignItems: 'center',
-    width: 200,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
   scrollContainer: {
     flexGrow: 1,
-    justifyContent: 'center',
-    backgroundColor: '#F7F8FA',
-    paddingVertical: 32,
+    backgroundColor: '#0A0F24',
   },
   container: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    borderRadius: 16,
-    padding: 24,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    flex: 1,
+    backgroundColor: '#0A0F24',
+    paddingHorizontal: 24,
+    paddingTop: 32,
+    paddingBottom: 48,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#31344B',
-    marginBottom: 24,
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 8,
     textAlign: 'center',
   },
-  input: {
-    backgroundColor: '#F1F5F9',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
+  subtitle: {
     fontSize: 16,
-    color: '#31344B',
+    color: '#9CA3AF',
+    textAlign: 'center',
+    marginBottom: 32,
+  },
+  input: {
+    width: '100%',
+    height: 56,
+    backgroundColor: '#1F2937',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    color: '#FFFFFF',
+    fontSize: 16,
+    marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#374151',
   },
   pickerContainer: {
-    marginBottom: 16,
+    marginBottom: 24,
   },
   pickerLabel: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#31344B',
-    marginBottom: 8,
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#E5E7EB',
+    marginBottom: 12,
   },
   bloodGroupContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 8,
+    justifyContent: 'space-between',
+    marginBottom: 16,
   },
   bloodGroupButton: {
-    backgroundColor: '#E2E8F0',
+    width: '22%',
+    aspectRatio: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#1F2937',
     borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    marginRight: 8,
-    marginBottom: 8,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#374151',
   },
   selectedBloodGroup: {
-    backgroundColor: '#3A86FF',
+    backgroundColor: '#DC2626',
+    borderColor: '#DC2626',
   },
   bloodGroupText: {
-    color: '#31344B',
-    fontWeight: 'bold',
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
   switchRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
     justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+    paddingVertical: 8,
   },
   switchLabel: {
     fontSize: 16,
-    color: '#31344B',
-    fontWeight: 'bold',
+    color: '#E5E7EB',
+    fontWeight: '500',
+  },
+  button: {
+    width: '100%',
+    backgroundColor: '#DC2626',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 16,
+    marginBottom: 24,
+    shadowColor: '#DC2626',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
   loginText: {
-    marginTop: 16,
-    fontSize: 16,
-    color: '#31344B',
+    color: '#9CA3AF',
     textAlign: 'center',
+    fontSize: 14,
   },
   loginLink: {
-    color: '#3A86FF',
-    fontWeight: 'bold',
+    color: '#DC2626',
+    fontWeight: '600',
   },
 });

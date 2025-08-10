@@ -1,18 +1,20 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    Linking,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Linking,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 // Firebase imports
+import { useRouter } from 'expo-router';
+
 import { auth, db } from "@/firebaseConfig";
 import { get, onValue, ref, set, update } from "firebase/database";
 // Adjust path to your firebase config
@@ -25,6 +27,20 @@ type BloodRequest = {
   condition: string;
   contact: string;
   coordinates: string;
+};
+// Helper function for blood group colors
+const getBloodGroupColor = (bloodGroup:string) => {
+  const colors = {
+    'A+': '#EF4444',
+    'A-': '#F97316',
+    'B+': '#10B981',
+    'B-': '#3B82F6',
+    'AB+': '#8B5CF6',
+    'AB-': '#EC4899',
+    'O+': '#F59E0B',
+    'O-': '#64748B',
+  };
+  return colors[bloodGroup as keyof typeof colors] || '#6B7280';
 };
 
 export default function Donate() {
@@ -40,6 +56,7 @@ export default function Donate() {
     null
   );
   const [showDonate, setShowDonate] = useState<boolean>(false);
+    const router = useRouter();
   // Fetch requests from Firebase
   useEffect(() => {
     const requestsRef = ref(db, "requests");
@@ -157,8 +174,8 @@ export default function Donate() {
     });
     return foundUserId;
   };
-  const handleAcceptRequest = async (requestId: string) => {
-    const acceptorId = getUserIdByRequestId(requestId);
+  const handleAcceptRequest = async (request: BloodRequest) => {
+    const acceptorId = getUserIdByRequestId(request.id);
     if (!acceptorId) {
       Alert.alert("Error", "Request not found.");
       return;
@@ -170,13 +187,13 @@ export default function Donate() {
         return;
       }
 
-      const requestRef = ref(db, `requests/${acceptorId}/${requestId}`);
+      const requestRef = ref(db, `requests/${acceptorId}/${request.id}`);
       await update(requestRef, {
         status: "accepted",
         donorId: donorId,
       });
-      await set(ref(db, `donates/${donorId}/`), {
-        requestId,
+      await set(ref(db, `donates/${donorId}/${request.id}`), {
+        request
       });
       Alert.alert("Success", "Request accepted successfully.");
       // Optionally navigate to a chat or details screen with the user
@@ -229,260 +246,346 @@ export default function Donate() {
   };
 
   if (loading) {
-    return (
-      <View style={[styles.container, styles.loadingContainer]}>
-        <ActivityIndicator size="large" color="#d10000" />
-        <Text style={styles.loadingText}>loading..</Text>
-      </View>
-    );
-  }
-  if(!showDonate){
-    return (
-      <View style={styles.container}>
-        <Text style={styles.title}>Donate</Text>
-        <Text style={styles.loadingText}>
-          You are not registered as a donor.
-        </Text>
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Blood Requests</Text>
-      <View style={styles.searchContainer}>
-        <MaterialIcons name="search" size={24} color="#A0AEC0" />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search by hospital, blood group or name..."
-          placeholderTextColor="#A0AEC0"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-      </View>
-      {!locationPermission && (
-        <View style={styles.permissionContainer}>
-          <Text style={styles.permissionText}>
-            Location permission is needed to show requests near you
-          </Text>
-          <TouchableOpacity
-            style={styles.permissionButton}
-            onPress={refreshLocation}
-          >
-            <Text style={styles.permissionButtonText}>Enable Location</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-      {userLocation && (
-        <Text style={styles.locationText}>
-          Showing requests near your location
-        </Text>
-      )}
-      {filteredRequests.length === 0 ? (
-        <View style={styles.noResultsContainer}>
-          <Text style={styles.noResultsText}>No blood requests found</Text>
-          {searchQuery && (
-            <TouchableOpacity onPress={() => setSearchQuery("")}>
-              <Text style={styles.clearSearchText}>Clear search</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      ) : (
-        <FlatList
-          data={filteredRequests}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.name}>{item.name}</Text>
-              <TouchableOpacity
-                onPress={() => handleOpenMaps(item.location, item.coordinates)}
-              >
-                <Text style={[styles.detail, styles.location]}>
-                  <MaterialIcons name="home" size={16} color="#3A86FF" />{" "}
-                  {item.location}
-                </Text>
-              </TouchableOpacity>
-              <Text style={styles.detail}>
-                Blood Group: <Text style={styles.blood}>{item.bloodGroup}</Text>
-              </Text>
-              <Text style={styles.detail}>
-                Urgency: <Text style={styles.urgency}>{item.condition}</Text>
-              </Text>
-              <Text style={styles.detail}>Contact: {item.contact}</Text>
-              <View style={styles.buttonContainer}>
-                <TouchableOpacity
-                  style={styles.mapButton}
-                  onPress={() => handleAcceptRequest(item.id)}
-                >
-                  <Text style={styles.callButtonText}>Accept</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.callButton}
-                  onPress={() =>
-                    handleOpenMapsWithCurrentLocation(item.location)
-                  }
-                >
-                  <Text style={styles.mapButtonText}>
-                    <MaterialIcons name="directions" size={16} color="#fff" />{" "}
-                    Directions
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-        />
-      )}
+    <View style={[styles.container, styles.loadingContainer]}>
+      <ActivityIndicator size="large" color="#DC2626" />
+      <Text style={styles.loadingText}>Loading requests...</Text>
     </View>
   );
+}
+
+if (!showDonate) {
+  return (
+    <View style={[styles.container, styles.centeredContainer]}>
+      <MaterialCommunityIcons name="blood-bag" size={48} color="#DC2626" />
+      <Text style={styles.title}>Donor Registration Required</Text>
+      <Text style={styles.subtitle}>
+        You need to register as a donor to see blood requests
+      </Text>
+    </View>
+  );
+}
+
+return (
+  <View style={styles.container}>
+     <View style={styles.headerContainer}>
+      <Text style={styles.headerTitle}>Blood Requests</Text>
+      <TouchableOpacity
+        style={styles.donationsButton}
+        onPress={() => {
+          router.push('/screens/MyDonation');
+        }}
+      >
+        <MaterialCommunityIcons name="history" size={20} color="#FFFFFF" />
+        <Text style={styles.donationsButtonText}>My Donations</Text>
+      </TouchableOpacity>
+    </View>
+
+    {/* Search Bar */}
+    <View style={styles.searchContainer}>
+      <MaterialIcons name="search" size={20} color="#6B7280" style={styles.searchIcon} />
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Search by hospital, blood group or name..."
+        placeholderTextColor="#6B7280"
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+      />
+    </View>
+
+    {/* Location Permission Banner */}
+    {!locationPermission && (
+      <View style={styles.permissionBanner}>
+        <MaterialIcons name="location-off" size={20} color="#FFFFFF" />
+        <Text style={styles.permissionText}>
+          Location access needed to show nearby requests
+        </Text>
+        <TouchableOpacity
+          style={styles.permissionButton}
+          onPress={refreshLocation}
+        >
+          <Text style={styles.permissionButtonText}>Enable</Text>
+        </TouchableOpacity>
+      </View>
+    )}
+
+    {/* Location Status */}
+    {userLocation && (
+      <View style={styles.locationStatus}>
+        <MaterialIcons name="my-location" size={16} color="#10B981" />
+        <Text style={styles.locationText}>Showing nearby requests</Text>
+      </View>
+    )}
+
+    {/* Results List */}
+    {filteredRequests.length === 0 ? (
+      <View style={styles.emptyState}>
+        <MaterialCommunityIcons name="blood-bag" size={48} color="#9CA3AF" />
+        <Text style={styles.emptyStateText}>No blood requests found</Text>
+        {searchQuery && (
+          <TouchableOpacity 
+            style={styles.clearSearchButton}
+            onPress={() => setSearchQuery("")}
+          >
+            <Text style={styles.clearSearchText}>Clear search</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    ) : (
+      <FlatList
+        data={filteredRequests}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContainer}
+        renderItem={({ item }) => (
+          <View style={styles.requestCard}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.requestName}>{item.name}</Text>
+              <View style={[styles.bloodBadge, { backgroundColor: getBloodGroupColor(item.bloodGroup) }]}>
+                <Text style={styles.bloodText}>{item.bloodGroup}</Text>
+              </View>
+            </View>
+
+            <View style={styles.detailRow}>
+              <MaterialIcons name="location-on" size={16} color="#3B82F6" />
+              <TouchableOpacity onPress={() => handleOpenMaps(item.location, item.coordinates)}>
+                <Text style={styles.locationText}>{item.location}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.detailRow}>
+              <MaterialIcons name="access-time" size={16} color="#F59E0B" />
+              <Text style={styles.urgencyText}>Urgency: {item.condition}</Text>
+            </View>
+
+            <View style={styles.detailRow}>
+              <MaterialIcons name="phone" size={16} color="#10B981" />
+              <Text style={styles.contactText}>{item.contact}</Text>
+            </View>
+
+            <View style={styles.actionButtons}>
+              <TouchableOpacity
+                style={styles.acceptButton}
+                onPress={() => handleAcceptRequest(item)}
+              >
+                <Text style={styles.buttonText}>Accept Request</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={styles.directionsButton}
+                onPress={() => handleOpenMapsWithCurrentLocation(item.location)}
+              >
+                <MaterialIcons name="directions" size={18} color="#FFFFFF" />
+                <Text style={styles.buttonText}>Directions</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      />
+    )}
+  </View>
+);
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
-    paddingHorizontal: 16,
-    paddingTop: 32,
+    backgroundColor: '#0F172A',
+    padding: 16,
+  },
+  centeredContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
   },
   loadingContainer: {
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   loadingText: {
-    marginTop: 12,
+    color: '#E5E7EB',
     fontSize: 16,
-    color: "#d10000",
+    marginTop: 16,
   },
-  title: {
+  headerTitle: {
     fontSize: 24,
-    fontWeight: "bold",
-    color: "#d10000",
-    marginBottom: 16,
-    textAlign: "center",
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 20,
   },
   searchContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F3F4F6",
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1E293B',
+    borderRadius: 12,
+    paddingHorizontal: 16,
     marginBottom: 16,
-    height: 48,
   },
   searchInput: {
     flex: 1,
-    marginLeft: 8,
-    fontSize: 16,
-    color: "#333",
+    height: 48,
+    color: '#FFFFFF',
+    paddingLeft: 12,
+    fontSize: 14,
   },
-  permissionContainer: {
-    backgroundColor: "#FFF5F5",
+  searchIcon: {
+    marginRight: 8,
+  },
+  permissionBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DC2626',
+    padding: 12,
     borderRadius: 8,
-    padding: 16,
     marginBottom: 16,
-    alignItems: "center",
   },
   permissionText: {
-    color: "#d10000",
-    fontSize: 15,
-    marginBottom: 8,
-    textAlign: "center",
+    color: '#FFFFFF',
+    fontSize: 14,
+    flex: 1,
+    marginLeft: 8,
   },
   permissionButton: {
-    backgroundColor: "#d10000",
-    borderRadius: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
   },
   permissionButtonText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 15,
+    color: '#DC2626',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  locationStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
   },
   locationText: {
-    color: "#3A86FF",
-    fontSize: 15,
-    marginBottom: 8,
-    textAlign: "center",
+    color: '#E5E7EB',
+    fontSize: 14,
+    marginLeft: 8,
   },
-  noResultsContainer: {
-    alignItems: "center",
-    marginTop: 32,
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
   },
-  noResultsText: {
+  emptyStateText: {
+    color: '#9CA3AF',
     fontSize: 16,
-    color: "#A0AEC0",
-    marginBottom: 8,
+    marginTop: 16,
+    textAlign: 'center',
+  },
+  clearSearchButton: {
+    marginTop: 12,
+    padding: 8,
   },
   clearSearchText: {
-    color: "#3A86FF",
-    fontSize: 15,
-    textDecorationLine: "underline",
+    color: '#3B82F6',
+    fontSize: 14,
   },
-  card: {
-    backgroundColor: "#F9FAFB",
-    borderRadius: 10,
+  listContainer: {
+    paddingBottom: 24,
+  },
+  requestCard: {
+    backgroundColor: '#1E293B',
+    borderRadius: 12,
     padding: 16,
     marginBottom: 16,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
   },
-  name: {
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  requestName: {
+    color: '#FFFFFF',
     fontSize: 18,
-    fontWeight: "bold",
-    color: "#d10000",
-    marginBottom: 4,
+    fontWeight: '600',
   },
-  detail: {
-    fontSize: 15,
-    color: "#333",
-    marginBottom: 2,
+  bloodBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 20,
   },
-  location: {
-    color: "#3A86FF",
-    textDecorationLine: "underline",
+  bloodText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
   },
-  blood: {
-    fontWeight: "bold",
-    color: "#d10000",
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
   },
-  urgency: {
-    fontWeight: "bold",
-    color: "#FF006E",
+  urgencyText: {
+    color: '#F59E0B',
+    marginLeft: 8,
+    fontSize: 14,
   },
-  buttonContainer: {
-    flexDirection: "row",
-    marginTop: 12,
-    justifyContent: "space-between",
+  contactText: {
+    color: '#E5E7EB',
+    marginLeft: 8,
+    fontSize: 14,
   },
-  callButton: {
-    backgroundColor: "#d10000",
-    borderRadius: 6,
+  actionButtons: {
+    flexDirection: 'row',
+    marginTop: 16,
+  },
+  acceptButton: {
+    flex: 1,
+    backgroundColor: '#DC2626',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  directionsButton: {
+    flex: 1,
+    backgroundColor: '#3B82F6',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 14,
+    marginLeft: 8,
+  },
+  title:{
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  subtitle: {
+    color: '#9CA3AF',
+    fontSize: 14,
+    marginTop: 4,
+  },
+   headerContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  donationsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#3B82F6',
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
+    borderRadius: 20,
   },
-  callButtonText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 15,
-    marginLeft: 4,
-  },
-  mapButton: {
-    backgroundColor: "#3A86FF",
-    borderRadius: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  mapButtonText: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 15,
-    marginLeft: 4,
+  donationsButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '500',
+    marginLeft: 6,
   },
 });
+

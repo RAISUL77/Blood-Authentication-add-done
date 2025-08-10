@@ -1,15 +1,17 @@
 import { auth, db } from "@/firebaseConfig";
+import { MaterialIcons } from "@expo/vector-icons";
 import { onValue, ref, remove, update } from "firebase/database";
 import { useEffect, useState } from "react";
 import {
-    Alert,
-    FlatList,
-    Linking,
-    Modal,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  FlatList,
+  Linking,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 type RequestData = {
@@ -115,42 +117,92 @@ export default function Requests() {
     });
   };
   const renderItem = ({ item }: { item: any }) => (
-    <View style={styles.requestCard}>
-      <Text style={styles.requestText}>Blood Group: {item.bloodGroup}</Text>
-      <Text style={styles.requestText}>Location: {item.location}</Text>
-      <Text style={styles.requestText}>Quantity: {item.quantity}</Text>
-      <Text style={styles.requestText}>Contact: {item.contact}</Text>
-      <Text style={styles.requestText}>Condition: {item.condition}</Text>
-      <Text style={styles.requestText}>Status: {item.status}</Text>
-      <View style={styles.buttonRow}>
-        {item.status === "accepted" ? (
-          <TouchableOpacity
-            style={[styles.saveBtn, { backgroundColor: "#1976d2" }]}
-            onPress={() => {
-              handleDonorDetails(item.donorId);
-            }}
-          >
-            <Text style={styles.btnText}>View Donor Details</Text>
-          </TouchableOpacity>
-        ) : (
-          <>
-            <TouchableOpacity
-              style={styles.editBtn}
-              onPress={() => handleEdit(item)}
-            >
-              <Text style={styles.btnText}>Edit</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.deleteBtn}
-              onPress={() => handleDelete(item.id)}
-            >
-              <Text style={styles.btnText}>Delete</Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </View>
+  <View style={styles.requestCard}>
+    {/* Status Badge (Top Right) */}
+    <View style={[
+      styles.statusBadge, 
+      { 
+        backgroundColor: item.status === 'accepted' ? '#4CAF50' : '#FF9800',
+        right: 16,
+        top: 16
+      }
+    ]}>
+      <MaterialIcons 
+        name={item.status === 'accepted' ? 'check-circle' : 'pending'} 
+        size={16} 
+        color="#FFF" 
+      />
+      <Text style={styles.statusText}>{item.status}</Text>
     </View>
-  );
+
+    {/* Blood Group Highlight */}
+    <View style={styles.bloodGroupBadge}>
+      <MaterialIcons name="bloodtype" size={18} color="#D32F2F" />
+      <Text style={styles.bloodGroupText}>{item.bloodGroup}</Text>
+    </View>
+
+    {/* Request Details */}
+    <View style={styles.detailRow}>
+      <MaterialIcons name="location-on" size={16} style={styles.detailIcon} />
+      <Text style={styles.detailText}>{item.location}</Text>
+    </View>
+
+    <View style={styles.detailRow}>
+      <MaterialIcons name="inventory" size={16} style={styles.detailIcon} />
+      <Text style={styles.detailText}>{item.quantity} units needed</Text>
+    </View>
+
+    <View style={styles.detailRow}>
+      <MaterialIcons name="phone" size={16} style={styles.detailIcon} />
+      <Text style={styles.detailText}>{item.contact}</Text>
+    </View>
+
+    <View style={styles.detailRow}>
+      <MaterialIcons 
+        name={item.condition === 'Urgent' ? 'warning' : 'medical-services'} 
+        size={16} 
+        style={[styles.detailIcon, item.condition === 'Urgent' && { color: '#D32F2F' }]} 
+      />
+      <Text style={[
+        styles.detailText,
+        item.condition === 'Urgent' && styles.urgentText
+      ]}>
+        {item.condition}
+      </Text>
+    </View>
+
+    {/* Action Buttons */}
+    <View style={styles.buttonRow}>
+      {item.status === "accepted" ? (
+        <TouchableOpacity
+          style={styles.donorButton}
+          onPress={() => handleDonorDetails(item.donorId)}
+        >
+          <MaterialIcons name="person-search" size={18} color="#FFF" />
+          <Text style={styles.buttonText}>Donor Details</Text>
+        </TouchableOpacity>
+      ) : (
+        <>
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() => handleEdit(item)}
+          >
+            <MaterialIcons name="edit" size={18} color="#FFF" />
+            <Text style={styles.buttonText}>Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.deleteButton}
+            onPress={() => handleDelete(item.id)}
+          >
+            <MaterialIcons name="delete" size={18} color="#FFF" />
+            <Text style={styles.buttonText}>Delete</Text>
+          </TouchableOpacity>
+        </>
+      )}
+    </View>
+  </View>
+);
+
 
   return (
     <View style={styles.container}>
@@ -278,119 +330,200 @@ export default function Requests() {
     </View>
   );
 }
-const styles = {
+const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
-    padding: 16,
+    backgroundColor: '#121212', // Dark background
+    paddingHorizontal: 16,
+    paddingTop: 20,
   },
   title: {
     fontSize: 24,
-    fontWeight: "bold" as const,
-    marginBottom: 16,
-    textAlign: "center" as const,
-    color: "#d32f2f",
-  },
-  requestCard: {
-    backgroundColor: "#f8f8f8",
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 12,
-    elevation: 2,
-  },
-  requestText: {
-    fontSize: 16,
-    marginBottom: 4,
-    color: "#333",
-  },
-  buttonRow: {
-    flexDirection: "row" as const,
-    justifyContent: "space-between" as const,
-    marginTop: 12,
-  },
-  editBtn: {
-    backgroundColor: "#1976d2",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 6,
-    marginRight: 8,
-  },
-  deleteBtn: {
-    backgroundColor: "#d32f2f",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 6,
-  },
-  btnText: {
-    color: "#fff",
-    fontWeight: "bold" as const,
-    fontSize: 16,
+    fontWeight: '700',
+    color: '#FF5252', // Brighter red for better visibility
+    marginBottom: 20,
+    textAlign: 'center',
   },
   emptyText: {
-    textAlign: "center" as const,
-    color: "#888",
     fontSize: 16,
-    marginTop: 32,
+    color: '#9E9E9E', // Medium gray
+    textAlign: 'center',
+    marginTop: 40,
   },
+  requestCard: {
+    backgroundColor: '#1E1E1E', // Dark card background
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#2D2D2D', // Subtle border
+  },
+  statusBadge: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    zIndex: 1,
+  },
+  statusText: {
+    color: '#FFF',
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 4,
+    textTransform: 'capitalize',
+  },
+  bloodGroupBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#2D1E1E', // Dark red background
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    alignSelf: 'flex-start',
+    marginBottom: 12,
+  },
+  bloodGroupText: {
+    color: '#FF5252', // Bright red
+    fontWeight: '700',
+    fontSize: 14,
+    marginLeft: 6,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  detailIcon: {
+    marginRight: 8,
+    color: '#757575', // Darker gray for icons
+  },
+  detailText: {
+    fontSize: 14,
+    color: '#E0E0E0', // Light gray for text
+  },
+  urgentText: {
+    color: '#FF5252', // Bright red for urgency
+    fontWeight: '600',
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 16,
+  },
+  editButton: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#1976D2', // Blue
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginRight: 8,
+  },
+  deleteButton: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#D32F2F', // Red
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  donorButton: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#388E3C', // Green
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 14,
+    marginLeft: 6,
+  },
+  // Modal Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
+    backgroundColor: 'rgba(0,0,0,0.8)', // Darker overlay
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   modalBox: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    padding: 24,
-    width: "90%" as const,
-    elevation: 5,
+    backgroundColor: '#1E1E1E', // Dark modal background
+    borderRadius: 12,
+    padding: 20,
+    width: '90%',
+    maxWidth: 400,
+    borderWidth: 1,
+    borderColor: '#2D2D2D',
   },
   modalTitle: {
     fontSize: 20,
-    fontWeight: "bold" as const,
-    marginBottom: 16,
-    textAlign: "center" as const,
-    color: "#1976d2",
+    fontWeight: '700',
+    color: '#FF5252', // Bright red
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  requestText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#E0E0E0', // Light gray
+    marginBottom: 4,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 6,
-    padding: 10,
-    marginBottom: 12,
-    fontSize: 16,
-    backgroundColor: "#fafafa",
-  },
-  saveBtn: {
-    backgroundColor: "#388e3c",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 6,
-    marginRight: 8,
-  },
-  cancelBtn: {
-    backgroundColor: "#757575",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 6,
+    borderColor: '#424242', // Dark border
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    fontSize: 14,
+    backgroundColor: '#2D2D2D', // Dark input background
+    color: '#FFFFFF', // White text
   },
   infoBox: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    marginBottom: 8,
+    flexDirection: 'row',
+    marginBottom: 12,
   },
   infoLabel: {
-    fontWeight: "bold" as const,
-    fontSize: 16,
-    color: "#1976d2",
-    width: 110,
+    fontWeight: '600',
+    color: '#9E9E9E', // Medium gray
+    width: 100,
+  },
+  infoValue: {
+    color: '#FFFFFF', // White for values
+    flex: 1,
+  },
+  saveBtn: {
+    backgroundColor: '#2196F3', // Blue
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  cancelBtn: {
+    backgroundColor: '#424242', // Dark gray
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  btnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
   },
   infoValueColumn: {
     flex: 1,
-    flexDirection: "column" as const,
+    paddingLeft: 8,
   },
-  infoValue: {
-    fontSize: 16,
-    color: "#333",
-  },
-};
+});

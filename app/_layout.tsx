@@ -1,9 +1,8 @@
-import { auth, db } from "@/firebaseConfig";
+import { auth } from "@/firebaseConfig";
 import { router, Stack } from 'expo-router';
 import { onAuthStateChanged } from 'firebase/auth';
-import { get, ref } from 'firebase/database';
 import { useEffect } from 'react';
-import { Alert, LogBox } from 'react-native';
+import { LogBox } from 'react-native';
 LogBox.ignoreAllLogs(true);
 
 export default function RootLayout() {
@@ -13,25 +12,8 @@ export default function RootLayout() {
         router.replace("/login");
         return;
       }
-
-      try {
-        const userRef = ref(db, "users/" + user.uid);
-        const snapshot = await get(userRef);
-
-        if (snapshot.exists()) {
-          const userData = snapshot.val();
-          const role = userData.role;
-
-          if (role === "bloodBank") {
-            router.replace("/login");
-          } else {
-            router.replace("/users/(tabs)");
-          }
-        } else {
-          router.replace("/login");
-        }
-      } catch (error: any) {
-        Alert.alert("Error", error.message);
+      else{
+        router.replace("/users/(tabs)");
       }
     });
 
@@ -61,6 +43,12 @@ export default function RootLayout() {
       />
       <Stack.Screen
         name="users"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="screens"
         options={{
           headerShown: false,
         }}
