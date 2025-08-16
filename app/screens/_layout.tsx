@@ -44,6 +44,14 @@ export default function _layout() {
           headerBackTitle: 'Back', // Only visible on iOS
         }}
       />
+      <Stack.Screen
+        name="DonorList"
+        options={{
+          headerShown: true,
+          headerTitle: 'View Donor List',
+          headerBackTitle: 'Back', // Only visible on iOS
+        }}
+      />
     </Stack>
   );
 }

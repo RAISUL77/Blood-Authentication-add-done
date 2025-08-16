@@ -14,33 +14,46 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const router = useRouter();
-  const[loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  
   const handleLogin = () => {
-    if (!identifier || !password) {
-      Alert.alert('Error', 'Please enter both email/phone and password.');
-      return;
-    }
+  if (!identifier || !password) {
+    Alert.alert('Error', 'Please enter both email/phone and password.');
+    return;
+  }
 
-    // Basic validation
-    if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
-      return;
-    }
-    // Try to login with Firebase Auth
-    signInWithEmailAndPassword(auth, identifier, password)
-      .then(() => {
+  // Basic validation
+  if (password.length < 6) {
+    Alert.alert('Error', 'Password must be at least 6 characters');
+    return;
+  }
+
+  // Try to login with Firebase Auth
+  signInWithEmailAndPassword(auth, identifier, password)
+    .then((userCredential) => {
+      const user = userCredential.user;
+
+      // ✅ Check if email is verified
+      if (user.emailVerified) {
         router.replace('/users/(tabs)' as any);
-      })
-      .catch((error) => {
-        let message = 'Login failed. Please check your credentials.';
-        if (error.code === 'auth/user-not-found') {
-          message = 'No user found with this email or phone.';
-        } else if (error.code === 'auth/wrong-password') {
-          message = 'Incorrect password.';
-        }
-        Alert.alert('Error', message);
-      });
-  };
+      } else {
+        Alert.alert(
+          'Email not verified',
+          'Please verify your email before logging in.'
+        );
+      }
+    })
+    .catch((error) => {
+      let message = 'Login failed. Please check your credentials.';
+      if (error.code === 'auth/user-not-found') {
+        message = 'No user found with this email or phone.';
+      } else if (error.code === 'auth/wrong-password') {
+        message = 'Incorrect password.';
+      }
+      Alert.alert('Error', message);
+    });
+};
+
 
   const handleForgotPassword = () => {
     if (!identifier) {

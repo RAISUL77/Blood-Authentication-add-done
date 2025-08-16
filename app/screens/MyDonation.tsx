@@ -3,15 +3,15 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { onValue, ref } from "firebase/database";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 const MyDonationsScreen = () => {
-  const [donations, setDonations] = useState([]);
+  const [donations, setDonations] = useState<any>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 

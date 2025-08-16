@@ -1,4 +1,6 @@
 import { auth, db } from "@/firebaseConfig";
+import { MaterialIcons } from "@expo/vector-icons";
+import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { push, ref } from "firebase/database";
 import React, { useState } from "react";
@@ -20,9 +22,8 @@ export default function Request() {
   const [contact, setContact] = useState("");
   const [condition, setCondition] = useState("Stable");
   const [quantity, setQuantity] = useState(""); // New field
-  const [status, setStatus] = useState("pending"); // New field for request status
   const conditions = ["Stable", "Serious", "Critical"];
-
+  const [lastRequiredDate, setLastRequiredDate] = useState<string | null>(null);
   const handleSubmit = () => {
     const currentUser = auth.currentUser;
 
@@ -36,9 +37,11 @@ export default function Request() {
       bloodGroup,
       location,
       contact,
-      condition,
       quantity,
-      status,
+      condition,
+      lastRequiredDate,
+      status: "pending",
+      createdAt: new Date().toISOString(),
     };
     push(ref(db, `requests/${currentUser.uid}`), requestData)
       .then(() => {
@@ -50,131 +53,170 @@ export default function Request() {
   };
 
   return (
-  <KeyboardAvoidingView
-    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    style={styles.container}
-    keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
-  >
-    <ScrollView 
-      contentContainerStyle={styles.scrollContainer}
-      keyboardShouldPersistTaps="handled"
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}
     >
-      <Text style={styles.header}>Blood Request Form</Text>
-      
-      {/* Name Field */}
-      <Text style={styles.label}>Full Name</Text>
-      <TextInput
-        style={styles.input}
-        value={name}
-        onChangeText={setName}
-        placeholder="Enter your name"
-        placeholderTextColor="#9E9E9E"
-        autoCapitalize="words"
-      />
-
-      {/* Blood Group Selection */}
-      <Text style={styles.label}>Blood Group</Text>
-      <View style={styles.bloodGroupContainer}>
-        {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((group) => (
-          <TouchableOpacity
-            key={group}
-            style={[
-              styles.bloodGroupButton,
-              bloodGroup === group && styles.selectedBloodGroup
-            ]}
-            onPress={() => setBloodGroup(group)}
-          >
-            <Text style={[
-              styles.bloodGroupText,
-              bloodGroup === group && styles.selectedBloodGroupText
-            ]}>
-              {group}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Location Field */}
-      <Text style={styles.label}>Location</Text>
-      <TextInput
-        style={styles.input}
-        value={location}
-        onChangeText={setLocation}
-        placeholder="Enter hospital or address"
-        placeholderTextColor="#9E9E9E"
-      />
-
-      {/* Contact Field */}
-      <Text style={styles.label}>Contact Number</Text>
-      <TextInput
-        style={styles.input}
-        value={contact}
-        onChangeText={setContact}
-        placeholder="Enter phone number"
-        placeholderTextColor="#9E9E9E"
-        keyboardType="phone-pad"
-      />
-
-      {/* Quantity Field */}
-      <Text style={styles.label}>Quantity Needed (units)</Text>
-      <TextInput
-        style={styles.input}
-        value={quantity}
-        onChangeText={setQuantity}
-        placeholder="Enter blood units needed"
-        placeholderTextColor="#9E9E9E"
-        keyboardType="numeric"
-      />
-
-      {/* Condition Selection */}
-      <Text style={styles.label}>Patient Condition</Text>
-      <View style={styles.conditionContainer}>
-        {["Normal", "Urgent", "Critical"].map((c) => (
-          <TouchableOpacity
-            key={c}
-            style={[
-              styles.conditionButton,
-              condition === c && styles.selectedConditionButton
-            ]}
-            onPress={() => setCondition(c)}
-          >
-            <Text style={[
-              styles.conditionText,
-              condition === c && styles.selectedConditionText
-            ]}>
-              {c}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Submit Button */}
-      <TouchableOpacity
-        style={[
-          styles.submitButton,
-          (!name.trim() || !bloodGroup.trim() || !location.trim() || 
-           !contact.trim() || !condition.trim() || !quantity.trim()) && 
-          styles.disabledButton
-        ]}
-        onPress={handleSubmit}
-        disabled={
-          !name.trim() || !bloodGroup.trim() || !location.trim() || 
-          !contact.trim() || !condition.trim() || !quantity.trim()
-        }
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.submitButtonText}>Submit Request</Text>
-      </TouchableOpacity>
+        <Text style={styles.header}>Blood Request Form</Text>
 
-      {/* Extra padding at bottom for keyboard */}
-      <View style={{ height: 100 }} />
-    </ScrollView>
-  </KeyboardAvoidingView>
-);
+        {/* Name Field */}
+        <Text style={styles.label}>Full Name</Text>
+        <TextInput
+          style={styles.input}
+          value={name}
+          onChangeText={setName}
+          placeholder="Enter your name"
+          placeholderTextColor="#9E9E9E"
+          autoCapitalize="words"
+        />
+
+        {/* Blood Group Selection */}
+        <Text style={styles.label}>Blood Group</Text>
+        <View style={styles.bloodGroupContainer}>
+          {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((group) => (
+            <TouchableOpacity
+              key={group}
+              style={[
+                styles.bloodGroupButton,
+                bloodGroup === group && styles.selectedBloodGroup,
+              ]}
+              onPress={() => setBloodGroup(group)}
+            >
+              <Text
+                style={[
+                  styles.bloodGroupText,
+                  bloodGroup === group && styles.selectedBloodGroupText,
+                ]}
+              >
+                {group}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Location Field */}
+        <Text style={styles.label}>Location</Text>
+        <TextInput
+          style={styles.input}
+          value={location}
+          onChangeText={setLocation}
+          placeholder="Enter hospital or address"
+          placeholderTextColor="#9E9E9E"
+        />
+
+        {/* Contact Field */}
+        <Text style={styles.label}>Contact Number</Text>
+        <TextInput
+          style={styles.input}
+          value={contact}
+          onChangeText={setContact}
+          placeholder="Enter phone number"
+          placeholderTextColor="#9E9E9E"
+          keyboardType="phone-pad"
+        />
+
+        {/* Quantity Field */}
+        <Text style={styles.label}>Quantity Needed (units)</Text>
+        <TextInput
+          style={styles.input}
+          value={quantity}
+          onChangeText={setQuantity}
+          placeholder="Enter blood units needed"
+          placeholderTextColor="#9E9E9E"
+          keyboardType="numeric"
+        />
+
+        {/* Last Required Date Field */}
+        <Text style={styles.label}>Last Required Date</Text>
+        <TouchableOpacity
+          style={styles.dateInput}
+          onPress={() => {
+            DateTimePickerAndroid.open({
+              value: lastRequiredDate ? new Date(lastRequiredDate) : new Date(),
+              onChange: (event, date) => {
+                if (date) {
+                  setLastRequiredDate(date.toISOString().split("T")[0]);
+                }
+              },
+              mode: "date",
+              minimumDate: new Date(),
+            });
+          }}
+        >
+          <Text
+            style={lastRequiredDate ? styles.dateText : styles.datePlaceholder}
+          >
+            {lastRequiredDate || "Select last required date"}
+          </Text>
+          <MaterialIcons name="calendar-today" size={20} color="#9E9E9E" />
+        </TouchableOpacity>
+
+        {/* Condition Selection */}
+        <Text style={styles.label}>Patient Condition</Text>
+        <View style={styles.conditionContainer}>
+          {["Normal", "Urgent", "Critical"].map((c) => (
+            <TouchableOpacity
+              key={c}
+              style={[
+                styles.conditionButton,
+                condition === c && styles.selectedConditionButton,
+              ]}
+              onPress={() => setCondition(c)}
+            >
+              <Text
+                style={[
+                  styles.conditionText,
+                  condition === c && styles.selectedConditionText,
+                ]}
+              >
+                {c}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Submit Button */}
+        <TouchableOpacity
+          style={[
+            styles.submitButton,
+            (!name.trim() ||
+              !bloodGroup.trim() ||
+              !location.trim() ||
+              !contact.trim() ||
+              !condition.trim() ||
+              !quantity.trim() ||
+              !lastRequiredDate) &&
+              styles.disabledButton,
+          ]}
+          onPress={handleSubmit}
+          disabled={
+            !name.trim() ||
+            !bloodGroup.trim() ||
+            !location.trim() ||
+            !contact.trim() ||
+            !condition.trim() ||
+            !quantity.trim() ||
+            !lastRequiredDate
+          }
+        >
+          <Text style={styles.submitButtonText}>Submit Request</Text>
+        </TouchableOpacity>
+
+        {/* Extra padding at bottom for keyboard */}
+        <View style={{ height: 100 }} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
 }
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: "#121212",
   },
   scrollContainer: {
     padding: 20,
@@ -274,5 +316,24 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 18,
     fontWeight: "bold",
+  },
+  dateInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#1F2937",
+    borderWidth: 1,
+    borderColor: "#374151",
+    borderRadius: 10,
+    padding: 16,
+    marginBottom: 16,
+  },
+  dateText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+  },
+  datePlaceholder: {
+    color: "#9E9E9E",
+    fontSize: 16,
   },
 });
