@@ -124,24 +124,49 @@ export default function Requests() {
   };
   const renderItem = ({ item }: { item: any }) => (
     <View style={styles.requestCard}>
-      {/* Status Badge (Top Right) */}
-      <View
-        style={[
-          styles.statusBadge,
-          {
-            backgroundColor: item.status === "accepted" ? "#4CAF50" : "#FF9800",
-            right: 16,
-            top: 16,
-          },
-        ]}
-      >
-        <MaterialIcons
-          name={item.status === "accepted" ? "check-circle" : "pending"}
-          size={16}
-          color="#FFF"
-        />
-        <Text style={styles.statusText}>{item.status}</Text>
-      </View>
+      {(() => {
+        // Determine if request is expired
+        let status = item.status;
+        let isExpired = false;
+        if (
+          item.status === "pending" &&
+          item.lastRequiredDate &&
+          new Date(item.lastRequiredDate) < new Date(new Date().toDateString())
+        ) {
+          status = "expired";
+          isExpired = true;
+        }
+        return (
+          <View
+            style={[
+              styles.statusBadge,
+              {
+                backgroundColor:
+                  status === "accepted"
+                    ? "#4CAF50"
+                    : status === "expired"
+                    ? "#B71C1C"
+                    : "#FF9800",
+                right: 16,
+                top: 16,
+              },
+            ]}
+          >
+            <MaterialIcons
+              name={
+                status === "accepted"
+                  ? "check-circle"
+                  : status === "expired"
+                  ? "cancel"
+                  : "pending"
+              }
+              size={16}
+              color="#FFF"
+            />
+            <Text style={styles.statusText}>{status}</Text>
+          </View>
+        );
+      })()}
 
       {/* Blood Group Highlight */}
       <View style={styles.bloodGroupBadge}>

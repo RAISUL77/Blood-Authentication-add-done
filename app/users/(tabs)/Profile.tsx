@@ -1,4 +1,4 @@
-import { db } from "@/firebaseConfig";
+import { auth, db } from "@/firebaseConfig";
 import { MaterialIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
@@ -8,13 +8,14 @@ import { useEffect, useState } from "react";
 import {
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import styles from "@/assets/css/profile"; // Adjust path to your styles
+
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 export default function ProfileScreen() {
@@ -51,7 +52,22 @@ export default function ProfileScreen() {
     const auth = getAuth();
     const user = auth.currentUser;
     if (!user) return;
-
+    if (!formData.name || formData.name.trim().length < 2) {
+      alert("Please enter a valid name.");
+      return;
+    }
+    if (!formData.phone || !/^\d{11}$/.test(formData.phone)) {
+      alert("Please enter a valid 11-digit phone number.");
+      return;
+    }
+    if (!formData.address || formData.address.trim().length < 5) {
+      alert("Please enter a valid address.");
+      return;
+    }
+    if (!bloodGroups.includes(formData.bloodGroup)) {
+      alert("Please select a valid blood group.");
+      return;
+    }
     const userRef = ref(db, `users/${user.uid}`);
     await update(userRef, formData);
     setEditMode(false);
@@ -190,15 +206,22 @@ export default function ProfileScreen() {
                 thumbColor="#fff"
               />
             </View>
-            <View style={{flexDirection: 'row', gap: 10}}>
-              <TouchableOpacity style={styles.button} onPress={handleSave}>
-              <Text style={styles.buttonText}>Save</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.cancel} onPress={() => setEditMode(false)}>
-              <Text style={styles.buttonText}>Cancel</Text>
-            </TouchableOpacity>
+
+            <View style={{ flexDirection: "row", justifyContent: "space-between", width: "100%", marginTop: 12 }}>
+              <TouchableOpacity style={[styles.button, { flex: 1, marginRight: 8 }]} onPress={handleSave}>
+                <Text style={styles.buttonText}>Save</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.button, { backgroundColor: "#A0AEC0", flex: 1, marginLeft: 8 }]}
+                onPress={() => {
+                  setEditMode(false);
+                  setFormData(userData);
+                }}
+              >
+                <Text style={[styles.buttonText, { color: "#23263A" }]}>Cancel</Text>
+              </TouchableOpacity>
             </View>
-            
           </>
         ) : (
           <>
@@ -267,7 +290,14 @@ export default function ProfileScreen() {
           minWidth: 200
         }}
         onPress={() => {
-          router.push("/logout");
+          auth.signOut()
+            .then(() => {
+              router.replace("/login");
+            })
+            .catch((err) => {
+              console.error("Logout error:", err);
+              alert("Failed to logout. Please try again.");
+            });
         }}
       >
         <Text style={styles.buttonText}>Logout</Text>
@@ -290,4 +320,175 @@ const formatDate = (dateString?: string): string => {
   }
 };
 
-
+const styles = StyleSheet.create({
+  container: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#181A20",
+    padding: 24,
+  },
+  card: {
+    backgroundColor: "#23263A",
+    borderRadius: 18,
+    padding: 32,
+    width: "100%",
+    maxWidth: 360,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  title: {
+    fontSize: 30,
+    fontWeight: "bold",
+    color: "#fff",
+    marginBottom: 10,
+    letterSpacing: 1.1,
+    textAlign: "center",
+  },
+  subtitle: {
+    fontSize: 18,
+    color: "#A0AEC0",
+    marginBottom: 24,
+    textAlign: "center",
+  },
+  infoBox: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    width: "100%",
+    marginBottom: 14,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#31344B",
+  },
+  infoLabel: {
+    color: "#A0AEC0",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  infoValueColumn: {
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "flex-end",
+  },
+  infoValue: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "500",
+    textAlign: "right",
+  },
+  infoDescription: {
+    color: "#A0AEC0",
+    fontSize: 13,
+    fontStyle: "italic",
+    marginTop: 2,
+    textAlign: "right",
+  },
+  input: {
+    backgroundColor: "#2D3142",
+    borderRadius: 12,
+    padding: 12,
+    color: "#fff",
+    marginBottom: 12,
+    width: "100%",
+    fontSize: 16,
+  },
+  button: {
+    backgroundColor: "#3A86FF",
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderRadius: 12,
+    marginTop: 12,
+  },
+  buttonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
+    textAlign: "center",
+  },
+  pickerContainer: {
+    marginBottom: 12,
+    width: "100%",
+  },
+  pickerLabel: {
+    color: "#A0AEC0",
+    marginBottom: 6,
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  bloodGroupContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  bloodGroupButton: {
+    backgroundColor: "#2D3142",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  selectedBloodGroup: {
+    backgroundColor: "#3A86FF",
+  },
+  bloodGroupText: {
+    color: "#fff",
+    fontSize: 14,
+  },
+  switchRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    width: "100%",
+    marginVertical: 12,
+  },
+  switchLabel: {
+    color: "#A0AEC0",
+    fontSize: 16,
+  },
+  dateDisplay: {
+    color: "#E0E0E0",
+    fontSize: 16,
+    padding: 12,
+    backgroundColor: "#1F2937",
+    borderRadius: 8,
+    marginTop: 4,
+  },
+  neverDonatedText: {
+    color: "#9E9E9E",
+    fontStyle: "italic",
+  },
+  dateInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#1F2937",
+    borderWidth: 1,
+    borderColor: "#374151",
+    borderRadius: 8,
+    padding: 14,
+    marginTop: 4,
+  },
+  dateText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+  },
+  datePlaceholder: {
+    color: "#A0AEC0",
+    fontSize: 16,
+  },
+  clearDateButton: {
+    alignSelf: "flex-end",
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  clearDateText: {
+    color: "#3A86FF",
+    fontSize: 14,
+  },
+});

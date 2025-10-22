@@ -1,7 +1,12 @@
+import { useNotifications } from "@/app/hooks/useNotifications";
+import { auth, db } from "@/firebaseConfig";
 import { MaterialIcons } from "@expo/vector-icons";
+import { scheduleNotificationAsync } from "expo-notifications";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { onValue, ref, set } from "firebase/database";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Animated,
   Easing,
   Image,
@@ -17,20 +22,16 @@ export default function Home() {
   const router = useRouter();
   const [pressedBtn, setPressedBtn] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const { permissionStatus, scheduleLocalNotification } = useNotifications();
+  const [lastData, setLastData] = useState<any>(null);
 
-  type MaterialIconName = React.ComponentProps<typeof MaterialIcons>["name"];
+  const pulseAnim = useRef(new Animated.Value(1)).current;
 
-  const buttons: {
-    label: string;
-    route: string;
-    icon: MaterialIconName;
-    color: string;
-    pressedColor: string;
-  }[] = [
+  const buttons = [
     {
       label: "Request for Blood",
       route: "/screens/Request",
-      icon: "opacity",
+      icon: "water",
       color: "#E53E3E",
       pressedColor: "#C53030",
     },
@@ -48,23 +49,10 @@ export default function Home() {
       color: "#38A169",
       pressedColor: "#2F855A",
     },
-    // {
-    //   label: 'Logout',
-    //   route: '/logout',
-    //   icon: 'log-out',
-    //   color: '#718096',
-    //   pressedColor: '#4A5568'
-    // },
   ];
 
-  // Animation values
-  const pulseAnim = new Animated.Value(1);
-  const [isAnimating, setIsAnimating] = useState(false);
-
-  const startPulseAnimation = () => {
-    if (isAnimating) return;
-    setIsAnimating(true);
-
+  // Start animation
+  useEffect(() => {
     Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
@@ -81,24 +69,78 @@ export default function Home() {
         }),
       ])
     ).start();
-  };
+  }, []);
 
+  // Handle pull-to-refresh
   const onRefresh = () => {
     setRefreshing(true);
-    // Simulate refresh completion after 1.5 seconds
-    setTimeout(() => {
-      setRefreshing(false);
-    }, 1500);
+    notificationHandler();
+    setTimeout(() => setRefreshing(false), 1500);
   };
+  const notificationHandler = () => {
+    if (permissionStatus === "not-on-device") {
+      Alert.alert(
+        "Emulator Detected",
+        "Notifications work only on real devices."
+      );
+      return;
+    }
 
-  React.useEffect(() => {
-    startPulseAnimation();
-  }, []);
+    if (permissionStatus && permissionStatus !== "granted") {
+      Alert.alert(
+        "Permissions Needed",
+        "Please enable notification permissions."
+      );
+      return;
+    }
+
+    if (permissionStatus === "granted") {
+      // 👀 Listen for changes in "last"
+      const unsubscribe = onValue(ref(db, "last"), async (snapshot) => {
+        if (!snapshot.exists()) return;
+        let data: any = snapshot.val();
+        if (!data?.bloodGroup && typeof data === "object") {
+          const first: any = Object.values(data)[0];
+          if (first?.bloodGroup) data = first;
+        }
+
+        setLastData(data);
+        const uid = auth?.currentUser?.uid;
+        if (!uid || !data?.bloodGroup || !data?.location) return;
+
+        // Check if already visited
+        const visited = data?.visited || {};
+        const seen = visited[uid] === true;
+
+        if (!seen) {
+          const msg = `${data.bloodGroup} blood group needed at ${data.location}.`;
+          const sent = await scheduleNotificationAsync({
+            content: {
+              title: "Blood Request",
+              body: `${data.bloodGroup} blood group needed at ${data.location}.`,
+              data: { route: "/Donate" }, // 👈 target route
+            },
+            trigger: null, // immediate notification
+          });
+
+          if (sent) {
+            await set(ref(db, `last/visited/${uid}`), true);
+            console.log("✅ Notification sent and marked visited");
+          }
+        }
+      });
+
+      return () => unsubscribe();
+    }
+  }
+  // Main notification logic
+  useEffect(() => {
+    notificationHandler();
+  }, [permissionStatus]);
 
   return (
     <ScrollView
       contentContainerStyle={styles.scrollContainer}
-      keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -145,7 +187,7 @@ export default function Home() {
             >
               <View style={styles.buttonContent}>
                 <MaterialIcons
-                  name ={btn.icon}
+                  name={btn.icon}
                   size={24}
                   color="#FFF"
                   style={styles.buttonIcon}
@@ -155,6 +197,7 @@ export default function Home() {
             </TouchableOpacity>
           ))}
         </View>
+
         <View style={styles.footer}>
           <Text style={styles.footerText}>24/7 Emergency Support</Text>
           <Text style={styles.footerText}>1000+ Lives Saved This Month</Text>

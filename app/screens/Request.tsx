@@ -2,7 +2,7 @@ import { auth, db } from "@/firebaseConfig";
 import { MaterialIcons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
-import { push, ref } from "firebase/database";
+import { push, ref, set } from "firebase/database";
 import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -25,36 +25,42 @@ export default function Request() {
   const conditions = ["Stable", "Serious", "Critical"];
   const [lastRequiredDate, setLastRequiredDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const handleSubmit = () => {
-    const currentUser = auth.currentUser;
+  
+  const handleSubmit = async () => {
+  const currentUser = auth.currentUser;
 
-    if (!currentUser) {
-      console.error("No user is currently signed in.");
-      return;
-    }
-    setLoading(true);
-    const requestData = {
-      name,
-      bloodGroup,
-      location,
-      contact,
-      quantity,
-      condition,
-      lastRequiredDate,
-      status: "pending",
-      createdAt: new Date().toISOString(),
-    };
-    push(ref(db, `requests/${currentUser.uid}`), requestData)
-      .then(() => {
-        router.replace("/users/(tabs)" as any);
-      })
-      .catch((error) => {
-        console.error("Error saving request:", error);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+  if (!currentUser) {
+    console.error("No user is currently signed in.");
+    return;
+  }
+
+  setLoading(true);
+  const requestData = {
+    name,
+    bloodGroup,
+    location,
+    contact,
+    quantity,
+    condition,
+    lastRequiredDate,
+    status: "pending",
+    createdAt: new Date().toISOString(),
   };
+
+  try {
+    await Promise.all([
+      push(ref(db, `requests/${currentUser.uid}`), requestData),
+      set(ref(db, `last`), requestData),
+    ]);
+
+    router.replace("/users/(tabs)" as any);
+  } catch (error) {
+    console.error("Error saving request:", error);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <KeyboardAvoidingView

@@ -6,6 +6,7 @@ import {
   Alert,
   FlatList,
   Linking,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -13,7 +14,8 @@ import {
 } from "react-native";
 // Firebase imports
 import { useRouter } from "expo-router";
-import styles from "@/assets/css/donate"; // Adjust path to your styles
+
+import { useBloodRequests } from "@/app/hooks/useBloodRequests";
 import { auth, db } from "@/firebaseConfig";
 import { format } from "date-fns/format";
 import { get, onValue, ref, update } from "firebase/database";
@@ -50,7 +52,7 @@ export default function Donate() {
     latitude: number;
     longitude: number;
   } | null>(null);
-  const [loading, setLoading] = useState(true);
+  // const [loading, setLoading] = useState(true);
   const [bloodRequests, setBloodRequests] = useState<BloodRequest[]>([]);
   const [filteredRequests, setFilteredRequests] = useState<BloodRequest[]>([]);
   const [locationPermission, setLocationPermission] = useState<boolean | null>(
@@ -58,72 +60,14 @@ export default function Donate() {
   );
   const [showDonate, setShowDonate] = useState<boolean>(false);
   const [donorGroup, setDonorGroup] = useState<string>("");
-
+  const { requests, loading } = useBloodRequests();
   const router = useRouter();
   // Fetch requests from Firebase
   useEffect(() => {
-    const requestsRef = ref(db, "requests");
-    const unsubscribe = onValue(requestsRef, (snapshot) => {
-      const data = snapshot.val();
-      const allRequests: BloodRequest[] = [];
-      const today = new Date();
-      today.setHours(0, 0, 0, 0); // Set to start of day for comparison
-
-      if (data) {
-        Object.entries(data).forEach(([userId, userRequests]: any) => {
-          if (userRequests) {
-            Object.entries(userRequests).forEach(([id, value]: any) => {
-              // Check if request is pending first
-              if (value.status.toLowerCase() === "pending") {
-                const hasNoDate =
-                  !value.lastRequiredDate ||
-                  value.lastRequiredDate.trim() === "";
-
-                // If no date specified, include it
-                if (hasNoDate) {
-                  allRequests.push({ id, ...value });
-                }
-                // Otherwise check if date is valid and >= today
-                else {
-                  try {
-                    const requestDate = new Date(value.lastRequiredDate);
-                    if (!isNaN(requestDate.getTime()) && requestDate >= today) {
-                      allRequests.push({ id, ...value });
-                    }
-                  } catch (e) {
-                    console.log("Invalid date format:", value.lastRequiredDate);
-                  }
-                }
-              }
-            });
-          }
-        });
-
-        // Sort with requests without dates first, then by date (closest first)
-        allRequests.sort((a, b) => {
-          if (!a.lastRequiredDate && !b.lastRequiredDate) return 0;
-          if (!a.lastRequiredDate) return -1;
-          if (!b.lastRequiredDate) return 1;
-          return (
-            new Date(a.lastRequiredDate).getTime() -
-            new Date(b.lastRequiredDate).getTime()
-          );
-        });
-
-        setBloodRequests(allRequests);
-        setFilteredRequests(allRequests);
-      } else {
-        setBloodRequests([]);
-        setFilteredRequests([]);
-      }
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
+    setFilteredRequests(requests);
+  }, [requests]);
 
   const requestLocationPermission = async () => {
-    setLoading(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status === "granted") {
@@ -155,12 +99,10 @@ export default function Donate() {
       setLocationPermission(false);
       Alert.alert("Error", "Could not get your location. Please try again.");
     } finally {
-      setLoading(false);
     }
   };
 
   useEffect(() => {
-    setLoading(true);
     requestLocationPermission();
     const user = auth.currentUser;
     if (user) {
@@ -176,7 +118,6 @@ export default function Donate() {
     } else {
       setShowDonate(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -468,3 +409,213 @@ export default function Donate() {
   );
 }
 
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#0F172A",
+    padding: 16,
+  },
+  centeredContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  loadingContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    color: "#E5E7EB",
+    fontSize: 16,
+    marginTop: 16,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    marginBottom: 20,
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1E293B",
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  searchInput: {
+    flex: 1,
+    height: 48,
+    color: "#FFFFFF",
+    paddingLeft: 12,
+    fontSize: 14,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  permissionBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#DC2626",
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  permissionText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    flex: 1,
+    marginLeft: 8,
+  },
+  permissionButton: {
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  permissionButtonText: {
+    color: "#DC2626",
+    fontWeight: "600",
+    fontSize: 14,
+  },
+  locationStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  locationText: {
+    color: "#E5E7EB",
+    fontSize: 14,
+    marginLeft: 8,
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  emptyStateText: {
+    color: "#9CA3AF",
+    fontSize: 16,
+    marginTop: 16,
+    textAlign: "center",
+  },
+  clearSearchButton: {
+    marginTop: 12,
+    padding: 8,
+  },
+  clearSearchText: {
+    color: "#3B82F6",
+    fontSize: 14,
+  },
+  listContainer: {
+    paddingBottom: 24,
+  },
+  requestCard: {
+    backgroundColor: "#1E293B",
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  requestName: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  bloodBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+  bloodText: {
+    color: "#FFFFFF",
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  urgencyText: {
+    color: "#F59E0B",
+    marginLeft: 8,
+    fontSize: 14,
+  },
+  contactText: {
+    color: "#E5E7EB",
+    marginLeft: 8,
+    fontSize: 14,
+  },
+  actionButtons: {
+    flexDirection: "row",
+    marginTop: 16,
+  },
+  acceptButton: {
+    flex: 1,
+    backgroundColor: "#DC2626",
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: "center",
+    marginRight: 8,
+  },
+  directionsButton: {
+    flex: 1,
+    backgroundColor: "#3B82F6",
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "center",
+  },
+  buttonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+    fontSize: 14,
+    marginLeft: 8,
+  },
+  title: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  subtitle: {
+    color: "#9CA3AF",
+    fontSize: 14,
+    marginTop: 4,
+  },
+  headerContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  donationsButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#3B82F6",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  donationsButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "500",
+    marginLeft: 6,
+  },
+  detailIcon: {
+    marginRight: 8,
+    color: "#757575", // Darker gray for icons
+  },
+  detailText: {
+    fontSize: 14,
+    color: "#E0E0E0", // Light gray for text
+  },
+});
